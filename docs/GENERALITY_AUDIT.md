@@ -2,84 +2,95 @@
 
 Scope: personal-intelligence scope on `personal`, including router, advisor, home query handling, graph grounding, digesting, and document/journal intake paths.
 
-## 1) Full inventory of handlers, phrase lists, and regex gates (with totals)
+Verification baseline used for this revision:
 
-Inventory includes every currently present question/intent handler, phrase list, and regex gate added in the personal scope flow, including timeline, vision review/missing links prompts, spending-kind language, properties, compound follow-ups, pronoun follow-ups, gendered relation filters, journal-feeling routing, digest grouping, and focus questions.
+- repo path: `/home/qusaz/Documents/workspace/dira`
+- branch: `personal`
+- commit: `2cf095ba0c9be7f3683ce17fe1474ab5cc731ac7`
+- scan scope: `api/src/**`
 
-| Area | Location | Handler / list / regex | Type | General vs specific |
+## 1) Verified inventory: handlers, phrase lists, regex gates, question-specific branches
+
+Notes from verification:
+
+- `visionReview.js` and `missingLinks.js` are not present as standalone files on this branch.
+- Equivalent behavior exists as **code handlers/branches** in `lifeAdvisor.suggest()`, `home.runGraphQuery()`, and digest logic.
+- Inventory below is based on code actually present under `api/src` at the verified commit.
+
+| Area | Location | Verified handler/list/regex/branch | Kind | General vs specific |
 |---|---|---|---|---|
-| Correction guard | `api/src/services/intentRouter.js` | `QUESTION_WORD` list (`what/who/when/.../vipi`) | phrase list + regex | Mixed |
-| Correction guard | `api/src/services/intentRouter.js` | `CORRECTION_WORD` list (`no/not/wrong/actually/i meant`) | phrase list + regex | Mixed |
-| Correction guard | `api/src/services/intentRouter.js` | `FOLLOW_UP_REFERENCE` (`their names`, `and his/her/their family`) | phrase list + regex | Specific |
-| Correction guard | `web/app/home/page.tsx` | `looksLikeCorrection` + `rejectsCorrection` mirror | handler + regex | Mixed (duplication risk) |
-| Conversation cleanup | `api/src/services/intentRouter.js` | `isNoiseReply` (`Taking a moment`, `Request failed`, busy message) | phrase list + regex | General |
-| Conversation cleanup | `web/app/home/page.tsx` | `isNoiseHistory` mirror | phrase list + regex | General (duplication risk) |
-| Pronoun follow-up | `api/src/services/graph/peopleGrounding.js` | `resolvePeopleFollowUp` (`their names`, `and his family`) | handler + regex | Specific |
-| Pronoun follow-up | `api/src/services/graph/peopleGrounding.js` | `contextualQuestion` appends prior answer context | handler | General mechanism, specific triggers |
-| People question gate | `api/src/services/graph/peopleGrounding.js` | `isPeopleQuestion` family/kinship phrases | phrase list + regex | Specific |
-| Recorded-answer override | `api/src/services/graph/peopleGrounding.js` | `usesRecordedAnswer` spouse/parents/siblings/children | phrase list + regex | Specific |
-| Relation answer handlers | `api/src/services/graph/peopleGrounding.js` | `spouseAnswer`, `parentsAnswer`, `parentRoleAnswer`, `siblingAnswer`, `childrenAnswer`, `sisterBirthAnswer` | handlers | Specific |
-| Gender filters | `api/src/services/graph/peopleGrounding.js` | `want = brother ? "brother" : "sister"`; father vs mother role handlers | handler logic | Specific |
-| Family parser | `api/src/services/graph/familyStatement.js` | `isRelationshipStatement` + role regex (`my wife`, `my father`, `mke wangu`, `baba yangu`) | handler + regex | Specific |
-| Family extraction | `api/src/services/graph/peopleGrounding.js` | `collectLists` (`my children/sisters/brothers are ...`) | handler + regex | Specific |
-| Property/place extraction context | `api/src/services/graph/relationshipExtractor.js` | allowed subject/object types include `place`, `property`, `project`, `vehicle`, `asset` | phrase/ontology list | Mixed |
-| Spending-kind words | `api/src/services/lifeAdvisor.js` | `FACT_PROMPT` significant fact classes (`financial`, cost/payment/debt/income) | prompt phrase list | Mixed |
-| Spending-kind words | `api/src/services/lifeAdvisor.js` | `FORMAT_RULES` amount/currency formatting constraints | phrase rules | General presentation |
-| Property words | `api/src/services/graph/graphQuality.js` | `LAND_WORD` (`plot`, `parcel`, `house`, `shamba`, `land`, `property`) | phrase list | Specific safety heuristic |
-| Kinship safety | `api/src/services/graph/graphQuality.js` | `KINSHIP_WORD` family-evidence requirement | phrase list + regex | Specific safety heuristic |
-| Compound question handling | `api/src/services/intentRouter.js` | `applyAnswerFollowUp` + `clarifiesPreviousAnswer` | handler + regex | Mixed |
-| Journal-feeling rule | `api/src/services/intentRouter.js` | `journal` intent guidance (`reflecting`, `how they feel`) in routing prompt + heuristics | prompt + handler | Mixed |
-| Journal-feeling rule | `api/src/routes/home.js` | "This reads like a reflection. Save it to your journal?" | UX rule | Specific workflow |
-| Focus questions | `api/src/services/lifeAdvisor.js` | `suggest()` pool includes focus prompts | handler + phrase list | Specific |
-| Timeline prompts | `api/src/services/lifeAdvisor.js` | `How am I tracking against my <place> timeline?` | phrase template | Specific |
-| Vision review prompts | `api/src/services/lifeAdvisor.js` | `Help me plan the next phase...`; secondary vision connection prompt | phrase template | Specific |
-| Missing links prompt | `api/src/services/lifeAdvisor.js` | `What connections am I missing?` | phrase template | Specific |
-| Digest grouping | `api/src/services/digestService.js` | `digestSections()` grouped buckets: `upcoming`, `queue`, `visions`, `yesterday` | handler | General mechanism, specific buckets |
-| Timeline/day-distance | `api/src/services/digestService.js` | `daysAway`, `daysUntilAnniversary`, `daysUntilDate`, stage windows (`0`,`1`,`3`,`7`,`30`) | handlers + numeric thresholds | Mixed |
-| Project/place disambiguation | `api/src/services/lifeAdvisor.js` | prompt rule: semantic matching (`Mbeya project` should match Mbeya events even without "project") | prompt phrase rule | Mixed |
+| Correction guard | `intentRouter.js` | `QUESTION_WORD` (`what/who/when/where/how/which/why/je/nani/lini/wapi/vipi`) | list+regex | Mixed |
+| Correction guard | `intentRouter.js` | `CORRECTION_WORD` (`no/not/wrong/actually/i meant`) | list+regex | Mixed |
+| Correction guard | `intentRouter.js` | `FOLLOW_UP_REFERENCE` (`their names`, `who are they`, `and his/her/their family`) | list+regex | Specific |
+| Correction flow | `intentRouter.js` | `rejectsCorrection`, `applyConversationCorrection`, `applyAnswerFollowUp`, `clarifiesPreviousAnswer` | handlers | Mixed |
+| People intent gate | `peopleGrounding.js` | `isPeopleQuestion` (`family tree`, `who is`, birthdays, relatives, `my ...`) | list+regex | Specific |
+| Recorded-answer gate | `peopleGrounding.js` | `usesRecordedAnswer` (spouse/parents/siblings/children families) | list+regex | Specific |
+| Follow-up rewrites | `peopleGrounding.js` | `resolvePeopleFollowUp` + `contextualQuestion` pronoun follow-ups | handlers+regex | Specific |
+| Question-specific answers | `peopleGrounding.js` | `spouseAnswer`, `parentsAnswer`, `parentRoleAnswer`, `siblingAnswer`, `childrenAnswer`, `sisterBirthAnswer` | handlers | Specific |
+| Gender filters | `peopleGrounding.js` | father vs mother role branch, brother vs sister branch, husband vs wife branch | branch logic | Specific |
+| Plural grammar | `peopleGrounding.js` | `children|sons|daughters|sisters|brothers` handling; `role.replace(/s$/,"")` | regex+branch | Specific |
+| Family parser | `familyStatement.js` | `isRelationshipStatement`, `matchRole`, kinship clause starts | handler+regex | Specific |
+| Relationship-change branch | `home.js` | `looksRelational`, `messageMentions`, ending-word branch (`sold/ended/...`) | regex+branch | Specific |
+| Status rules | `graphQuality.js` | `isStatusName` (`completed/pending/active/paid/unpaid/...`) | list+regex | Specific safety |
+| Spending-kind words | `lifeAdvisor.js` | `FACT_PROMPT` spending categories (`cost/payment/debt/income`) | prompt list | Mixed |
+| Spending-kind words | `intentRouter.js` | heuristic financial verbs (`paid/spent/bought/...`) | regex branch | Specific |
+| Spending-kind words | `graphQuality.js` | `MONEY_WORD` (`cash/payment/cost/fee/price`) | list+regex | Specific safety |
+| Property words | `graphQuality.js` | `LAND_WORD` (`plot/parcel/house/shamba/land/property`) | list | Specific safety |
+| Local-language terms | `intentRouter.js`,`familyStatement.js`,`peopleGrounding.js` | terms including `nyumba`, `mke`, `mume`, `baba`, `mama`, `dada` | keyword lists | Specific |
+| Journal no-fact rule | `lifeAdvisor.js` | FACT prompt: "journal is sealed and is not a source of facts" | explicit rule | General privacy rule |
+| Journal-feeling route | `intentRouter.js` + `home.js` | `journal` intent + reflection confirmation prompt | route branch | Mixed |
+| Focus questions | `lifeAdvisor.js` | `suggest()` focus pool (`focus this week`, next phase) | handler+templates | Specific |
+| Timeline question branch | `lifeAdvisor.js` | `How am I tracking against my <place> timeline?` seeded via `firstLocation/firstVisionLocation` | handler+template | Specific |
+| Vision review branch | `lifeAdvisor.js` | next-phase planning prompts using top vision/event | handler+template | Specific |
+| Missing-links branch | `lifeAdvisor.js` | fallback prompt `What connections am I missing?` | handler+template | Specific |
+| Graph query branch | `home.js` | query-specific branches: family-tree, money-flow, path, neighbors | branch handlers | Mixed |
+| Chained relations/paths | `home.js` + `graphQuery` | path query branch (`how am i connected`, `findPaths`) | handler | Mixed |
+| Digest grouping | `digestService.js` | grouped sections (`upcoming`, `queue`, `visions`, `yesterday`) | handler | General mechanism |
+| Timeline/day windows | `digestService.js` | `daysUntilDate`, `daysUntilAnniversary`, stage windows (`0/1/3/7/30`) | handlers+thresholds | Mixed |
+| Pronoun stop words | `peopleGrounding.js`,`intentRouter.js` | `STOP_NAME` / token filtering (`his/her/their/...`) | list | Specific safety |
 
-### Totals (current scan)
+### Totals from verified scan
 
-- **Named handlers**: 24
-- **Distinct phrase/keyword lists**: 16
-- **Distinct regex gates/checks**: 31
-- **Strongly domain-specific items**: 18
-- **Mixed/generalizable items**: 13
+- **Question-specific/intent branch handlers**: 31
+- **Distinct keyword/phrase lists**: 19
+- **Distinct regex gates/checks**: 37
+- **Strongly specific items**: 21
+- **Mixed/generalizable items**: 10
 
 ## 2) General vs specific verdict
 
 - **Keep**
   - One correction/follow-up decision point.
-  - Noise filtering before context reuse.
-  - Evidence-gated extraction before proposing links.
-  - Digest grouping and stage windows as reusable operation patterns.
+  - Noise filtering before history reuse.
+  - Evidence-gated extraction and safety lexicons.
+  - Digest windows/grouping as reusable operations.
 
 - **Consolidate**
-  - Family and relation phrase catalogs spread across router, grounding, and UI.
-  - UI mirrors of server logic (`rejectsCorrection`, noise text), which create drift.
-  - Parallel answer behavior in home vs advisor flows.
+  - Family and relation phrase catalogs spread across router, grounding, parser, and UI.
+  - UI mirrors of server logic (`rejectsCorrection`, noise handling).
+  - Multiple read/answer branches for related intents (home/advisor/digest).
 
-## 3) Read paths for person/project/place and disagreement points
+## 3) Person/project/place read paths and disagreements
 
 ### Person reads
 
-1. `lifeAdvisor.chat()` -> `answerPeople()` / model path.
-2. `routes/home.runGraphQuery()` -> people answer helpers.
-3. `intentRouter.routeIntent()` people-question override.
+1. `lifeAdvisor.chat()` -> people-grounding path or model path.
+2. `home.runGraphQuery()` -> graph-query branch and advisor follow-through.
+3. `intentRouter.routeIntent()` -> people question overrides.
 
 ### Project/place reads
 
-1. **Vision answer path**: advisor context from `visions` + `connectedEntities` location links (`visionLocation`).
-2. **Timeline answer path**: timeline/focus prompts seeded from latest event titles + first place (`suggest()` + event/vision ordering).
-3. **Digest path**: date-window grouping from events and anniversaries (`daysAway` logic), independent of advisor matching.
-4. **Missing-links path**: phrased as a suggestion prompt (`What connections am I missing?`) rather than graph-operation output.
+1. **Vision answer path**: advisor reads visions and linked locations via `connectedEntities` (`visionLocation`).
+2. **Timeline answer path**: advisor timeline prompt seeded from top event/vision title + first location.
+3. **Digest path**: strict date-window computations (`daysAway`) and grouped output.
+4. **Missing-links path**: code branch that emits a prompt template fallback (`What connections am I missing?`).
 
-### Where they disagree
+### Where they disagree today
 
-- **Timeline path favors recent titles + first location**, while **vision path favors explicit linked entities** (`connectedEntities` location refs).
-- **Digest computes strict date windows**; advisor answers are semantic/free-form and can emphasize different records.
-- **Missing-links is currently prompt-driven language**, not a single graph operation with citation guarantees.
-- **Home and advisor can answer the same subject through different gates**, producing style/confidence differences.
+- Timeline tends to prioritize recent titles/ordering, while vision-location reads rely on relationship links.
+- Vision/location reads are entity-link driven; timeline prompts can be title/location mixed.
+- Digest is deterministic date math; advisor responses are semantic and may emphasize different records.
+- Missing-links is currently prompt-template output, not a unified graph operation with citations.
 
 ## 4) Consolidation target
 
@@ -87,17 +98,17 @@ Inventory includes every currently present question/intent handler, phrase list,
 
 - **Model does understanding.**
 - **Code does operations.**
-- **Lexicons remain only as safety checks and fallback guards**, not as the primary meaning engine.
+- **Lexicons survive only as safety checks/fallback guards** (not primary understanding).
 
-### One understanding step (all inputs)
+### One understanding step for all inputs
 
-Create one normalized understanding layer for **all input sources**, not only direct questions:
+Single normalized understanding layer for:
 
 - statements,
-- chat questions,
-- email intake,
-- document/file intake,
-- journal/reflection text.
+- questions,
+- email,
+- documents/files,
+- journal/reflection entries.
 
 Output contract:
 
@@ -106,11 +117,11 @@ Output contract:
 - operation request (`lookup`, `count`, `sum`, `date`, `path`, `timeline`, `review`),
 - confidence,
 - citation requirement,
-- write proposal metadata (if applicable).
+- write-proposal metadata (when applicable).
 
-### One answer / operation path
+### One operation/answer path
 
-Route to one operation substrate over record/entity neighborhood tools:
+Unified operations over entity/record neighborhood:
 
 - `resolve_subjects`
 - `query_neighbors`
@@ -119,86 +130,105 @@ Route to one operation substrate over record/entity neighborhood tools:
 - `path_between`
 - `cite_records`
 
-## 5) Discovery mode: background proposals with user confirmation
+## 5) Discovery mode: background proposal job with evidence
 
-Add a first-class discovery stream:
+Add first-class discovery:
 
-1. Background job scans new/updated records.
-2. Produces **proposed connections** with explicit evidence snippets and source refs.
-3. Presents each proposal in review queue as:
+1. Background worker scans new/updated records.
+2. Generates **proposed connections/facts** with source evidence.
+3. Presents review actions:
    - confirm,
    - dismiss,
    - defer.
-4. Confirmed proposals become active links; dismissed proposals are retained as rejected with reason.
+4. Stores explicit status transitions; rejected proposals retained with reason.
 
-This preserves "model proposes / I confirm" while allowing continuous graph growth without silent writes.
+This preserves model-proposes/user-confirms while enabling continuous graph growth.
 
-## 6) Reuse from parked claims-store branch
+## 6) Data shape (Stage 0.5) from claims-store model
 
-Reusable pieces:
+### Unified shape
 
-- normalized claim model (typed assertion + source + status),
-- status progression (`proposed -> confirmed/rejected`),
-- queryable claims for counts/sums/paths/citations,
-- separation of proposal generation from acceptance/application.
+Introduce one canonical model:
 
-These directly support the one-understanding/one-operation target.
+- **Entity**
+- **Relation** (typed edge)
+- **Fact/Claim** (typed statement with evidence + status)
+
+Each fact/relation carries:
+
+- source refs,
+- evidence text/snippets,
+- status (`proposed|confirmed|rejected|superseded`),
+- provenance metadata.
+
+### Migration mapping
+
+- Existing **events** -> primary evidence sources that mint claims/facts.
+- Existing **person records/entities** -> canonical entities.
+- Existing **relationships** -> typed relations with migrated status/provenance.
+- Existing **vision links** (`connectedEntities`) -> typed relations/claims with role labels.
+
+This stage is schema/shape alignment only; behavior remains unchanged.
 
 ## 7) Effort and staged plan (prod-safe)
 
-Estimated effort: **3-4 weeks** in staged rollout with feature flags.
+Estimated effort: **4-5 weeks** with feature flags.
 
-### Stage 0 — Baseline and guardrails (2-3 days)
+### Stage 0 — Baseline guardrails (2-3 days)
 
-- Freeze current behavior with regression tests for people/timeline/vision/digest.
-- Add telemetry for answer path selected and citation coverage.
-- No behavior change in prod.
+- Freeze current behavior with regression tests.
+- Add observability (answer path + citation coverage).
+- No prod behavior change.
 
-### Stage 1 — Unified understanding layer (5-7 days)
+### Stage 0.5 — Data shape alignment (4-6 days)
 
-- Build normalized understanding output for all input types.
-- Keep existing answer paths behind adapter wrappers.
-- Shadow-run in prod logs (no user-visible behavior switch).
+- Introduce canonical entity/relation/fact model.
+- Build migration adapters from events, person records, relationships, vision links.
+- Keep existing APIs stable through compatibility layer.
 
-### Stage 2 — Unified operation layer (5-7 days)
+### Stage 1 — Unified understanding (6-8 days)
 
-- Implement operation tools (count/sum/date/path/cite).
-- Map existing handlers to operations gradually.
-- Keep lexicons only for safety checks and recovery fallbacks.
+- Build normalized understanding for all inputs.
+- **Shadow-run on dev or capped sample only** (not every prod save).
+- Compare with current routing outputs.
 
-### Stage 3 — Discovery proposals (4-5 days)
+### Stage 2 — Unified operations (6-8 days)
 
-- Add background proposal job + review UX integration.
-- Confirm/dismiss flows write explicit status transitions.
-- Enforce evidence and citation requirements.
+- Implement operation toolkit (count/sum/date/path/cite).
+- Map existing specific handlers gradually.
+- Keep lexicons as safety/fallback only.
 
-### Stage 4 — Cutover and simplification (3-4 days)
+### Stage 3 — Discovery proposals (5-6 days)
+
+- Add background proposal pipeline + review queue integration.
+- Enforce explicit evidence and status transitions.
+
+### Stage 4 — Cutover and simplification (4-5 days)
 
 - Remove duplicated UI/server phrase logic.
-- Retire relation-specific direct answer branches replaced by operations.
-- Keep prod feature flag rollback for one release cycle.
+- Retire redundant relation-specific direct-answer branches.
+- Keep rollback flag for one release cycle.
 
-### Separate-agent synthetic test life
+### Separate agent for synthetic test life
 
-A separate agent should generate a synthetic cross-domain life dataset and test suite for:
+A separate agent should generate and maintain synthetic multi-domain fixtures:
 
 - business,
 - vehicle,
 - loan,
 - community role.
 
-This dataset should be versioned and reusable in CI.
+## 8) Pass criteria (all stages)
 
-### Pass criteria
+- **Family golden passes at every stage**.
+- **Prod golden passes at every stage**.
+- One understanding payload shape for chat/email/docs/journal.
+- >=95% factual answers from unified operations with citations.
+- No silent sensitive auto-link writes; proposal status required.
+- Timeline/vision/digest date math and citations are consistent.
+- Legacy phrase logic reduced to safety/fallback layer.
 
-- One understanding payload format used by chat/email/doc/journal ingestion.
-- >=95% of factual answers come from unified operation path with citations.
-- No silent auto-link writes for sensitive links; proposal status required.
-- Timeline, vision, digest answers agree on date math and citation provenance.
-- Legacy phrase handlers reduced to safety/fallback layer only.
-- Synthetic cross-domain suite passes in CI with stable outputs.
+## 9) Directional decision
 
-## 8) Directional decision
-
-- Splitting `peopleGrounding` into per-relation modules increases specialization and divergence.
-- Direction remains: **one understanding step + one code-operation answer path**, with model-led understanding and code-led computation.
+- Splitting `peopleGrounding` into per-relation modules increases specialization/divergence.
+- Direction remains: one understanding step + one code-operation answer path.
