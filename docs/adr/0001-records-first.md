@@ -1,7 +1,7 @@
 # ADR 0001: Records First
 
 ## Status
-Accepted
+Draft — to be settled in grilling
 
 ## Context
 The system needs a stable foundation for reasoning, review, and traceability.

@@ -1,7 +1,7 @@
 # ADR 0005: Mainline Integration Through Main
 
 ## Status
-Accepted
+Draft — to be settled in grilling
 
 ## Context
 The project needs a single source of truth for integration and release.

@@ -1,7 +1,7 @@
 # ADR 0002: Model Proposes, Human Confirms
 
 ## Status
-Accepted
+Draft — to be settled in grilling
 
 ## Context
 Automated suggestions are useful, but high-impact state changes need reliable control.

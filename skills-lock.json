@@ -28,6 +28,13 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "grilling": {
+      "commit": "72188b29f453b07d5759c56e303e1542cb1cea92",
+      "computedHash": "2ec305e94fd9cc7fb73af2d068c70ab9afe7f9a90d5a0dfb982b00a8f8f350a3",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "improve-codebase-architecture": {
       "commit": "72188b29f453b07d5759c56e303e1542cb1cea92",
       "computedHash": "5d69191136d3a0d622ff3a4a07dfa96ec286326380946b8a5e335d5cb6f6b8bc",

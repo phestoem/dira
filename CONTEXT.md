@@ -1,5 +1,7 @@
 # Context Vocabulary
 
+> Draft — to be settled in grilling.
+
 - **Entity**: A distinct thing that can be referred to across multiple records.
 - **Record**: A stored unit of information captured from an input or process.
 - **Event**: A record of something that happened at a point in time.

@@ -1,7 +1,7 @@
 # ADR 0003: Code Computes, Not Prompts
 
 ## Status
-Accepted
+Draft — to be settled in grilling
 
 ## Context
 Core logic must be consistent, testable, and explainable across runs.

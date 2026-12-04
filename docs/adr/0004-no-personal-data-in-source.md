@@ -1,7 +1,7 @@
 # ADR 0004: No Personal Data in Source
 
 ## Status
-Accepted
+Draft — to be settled in grilling
 
 ## Context
 Source repositories are long-lived and widely replicated, so sensitive content risk compounds over time.
