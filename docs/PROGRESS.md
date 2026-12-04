@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-11-21
+Last updated: 2026-12-04
 
 ## Current goal
 Now (Phesto, 2026-11-18, from real use): 1 follow-ups attach to the last
@@ -14,6 +14,25 @@ personal data out of main's source into the database → the rest of the
 plan. One item per commit, family golden test before each commit.
 
 ## Done (with commit hashes)
+- 2026-12-04: pulled the laptop's skills setup, guardrail hook, CONTEXT.md, ADRs, GRILLING_AGENDA.md and
+  GENERALITY_AUDIT.md (fast-forward 5fd02fa..d7db363).
+  - Main-push guardrail (.claude/hooks/block-dangerous-git.sh) re-tested here by feeding it the JSON Claude Code
+    sends; nothing pushed. Blocks as intended: `git push origin main`, `personal:main`, `HEAD:main`, `-f origin
+    main`, `--force-with-lease origin main`, `+personal:main`, and a plain `git push` / `git push origin` from a
+    checkout on main (tested in a throwaway clone). Allows `git push origin personal`, `-u origin personal`, a
+    plain push from personal, `git log main`, a branch named `maintenance`. Not blocked (gaps):
+    `personal:refs/heads/main`, `refs/heads/main`, `+main`, `--all`, `--mirror`, `git -C <dir> push origin main`,
+    a push after `cd … &&` or `;`, an env prefix (`X=1 git push origin main`), a quoted `'main'`, and
+    `git push -u origin HEAD` from main. Malformed input exits 0 (allowed). The hook only runs in Claude Code
+    sessions whose project is dira-dev. personal's upstream is origin/personal; push.default unset (simple).
+  - GENERALITY_AUDIT.md redone from this tree's api/src (36a5b71, all 54 files, parsed, not grepped), with
+    visionReview.js, missingLinks.js and the 13 other services added since 570df39. Totals: 577 regex literals,
+    362 word regexes (267 specific, 37 safety, 4 mixed, 54 format), 264 word gates, 37 language word lists (+12
+    stop-word, 7 format; 84 schema lists not counted), 72 handlers (19 question routes, 21 message gates, 21
+    code answers, 4 rewriters, 7 record classifiers) and 7 separate name matchers. New: duplicated vocabularies
+    and where the read paths disagree on project membership (vision / digest / timeline / missing links). Stage
+    0.5, the shadow-run rule and the pass criteria kept. Golden fixture 27/27 + reset and upload gates before
+    the commit (logs/golden-audit-fixture-20261204-2259.log).
 - 2026-11-22 19:40: prod deploy of 36a5b71 (shutdown + dev restart) and
   f3bf18f (library engine). Backup dira_20261122_194001.dump first;
   deploy.sh OK (prod HEAD 5b25ad3); /health ok; prod API loads
@@ -922,6 +941,10 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
+- Guardrail gaps (2026-12-04, see Done): extend the hook to the refspec, --all/--mirror, `git -C`, compound
+  command and env-prefix forms, or rely on a server-side rule (branch protection on main)?
+- docs/GRILLING_AGENDA.md (from the laptop) names personal identifiers (3 under the contamination test's word
+  list); CLAUDE.md keeps personal data out of docs. Reword it?
 - Backfill: link confirmed people in the 44 existing dira_dev events
   (13 would get links) and in prod? A one-off script, dry run first.
 - Two-letter first names ("Bo") do not link alone (false-match guard);

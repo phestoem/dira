@@ -1,96 +1,240 @@
 # Generality Audit
 
-Scope: personal-intelligence scope on `personal`, including router, advisor, home query handling, graph grounding, digesting, and document/journal intake paths.
+Scope: every understanding and answering path on `personal`: router, advisor, Home, people grounding, statement
+parsing, digest, document and journal intake, the write-path guards, and everything added since the personal scope
+began (`570df39`).
 
-Verification baseline used for this revision:
+## 0) Baseline and counting rules
 
-- repo path: `/home/qusaz/Documents/workspace/dira`
-- branch: `personal`
-- commit: `2cf095ba0c9be7f3683ce17fe1474ab5cc731ac7`
-- scan scope: `api/src/**`
+- Tree: `/opt/qusaz/dira-dev`, branch `personal`. `api/src` as of `36a5b71`, its last change; HEAD at the
+  time of the scan was `d7db363`.
+- Scan: all 54 `.js` files under `api/src`, 16,733 lines, parsed with a JavaScript parser (acorn), not grepped.
+- What the previous revision missed: it scanned a tree without `visionReview.js` and `missingLinks.js`. Both are
+  here, together with 13 other services added since `570df39`: `focus.js`, `timeline.js`, `holdings.js`,
+  `followUp.js`, `peopleLinks.js`, `savedSummary.js`, `userPlaces.js`, `graph/statedConnections.js`,
+  `graph/statedDates.js`, `modelStatus.js`, `flags.js`, `uploadStore.js`, `metrics.js`. 20 existing files changed
+  in that time.
+- Also corrected: focus questions are `focus.js` (`isFocusQuestion`), not `lifeAdvisor.suggest()`. Missing links
+  are a code operation (`missingLinks.js`), not a prompt template.
 
-## 1) Verified inventory: handlers, phrase lists, regex gates, question-specific branches
+Counting rules, so the totals can be recounted the same way:
 
-Notes from verification:
+| Item | Counted when |
+|---|---|
+| regex literal | any regex literal or `new RegExp("…")` with a literal pattern |
+| word regex | its pattern, with character classes and escapes removed, holds a literal word of 3+ letters |
+| word gate | a word regex whose pattern alternates between 2+ words |
+| word list | an array or Set of 3+ strings, or an object of 3+ word keys with string values, whose words are language a person types. Schema values (entity types, statuses, spaces, field names, option keys) are counted apart |
+| handler | a function or named constant that decides how a message, question or record is treated, or builds a code answer for one kind of question. Listed by hand in section 1 |
 
-- `visionReview.js` and `missingLinks.js` are not present as standalone files on this branch.
-- Equivalent behavior exists as **code handlers/branches** in `lifeAdvisor.suggest()`, `home.runGraphQuery()`, and digest logic.
-- Inventory below is based on code actually present under `api/src` at the verified commit.
+Each word regex gets a **layer** from the file it lives in and a **topic** from what it matches. Its **verdict**
+follows from those two:
+- **Specific**: in an answer, routing or statement-parsing file; it decides a path or reads one phrasing.
+- **Safety**: in a write-path guard file.
+- **Mixed**: in the digest.
+- **Format**: dates, model output, grammar, model errors or plumbing, wherever it lives.
 
-| Area | Location | Verified handler/list/regex/branch | Kind | General vs specific |
-|---|---|---|---|---|
-| Correction guard | `intentRouter.js` | `QUESTION_WORD` (`what/who/when/where/how/which/why/je/nani/lini/wapi/vipi`) | list+regex | Mixed |
-| Correction guard | `intentRouter.js` | `CORRECTION_WORD` (`no/not/wrong/actually/i meant`) | list+regex | Mixed |
-| Correction guard | `intentRouter.js` | `FOLLOW_UP_REFERENCE` (`their names`, `who are they`, `and his/her/their family`) | list+regex | Specific |
-| Correction flow | `intentRouter.js` | `rejectsCorrection`, `applyConversationCorrection`, `applyAnswerFollowUp`, `clarifiesPreviousAnswer` | handlers | Mixed |
-| People intent gate | `peopleGrounding.js` | `isPeopleQuestion` (`family tree`, `who is`, birthdays, relatives, `my ...`) | list+regex | Specific |
-| Recorded-answer gate | `peopleGrounding.js` | `usesRecordedAnswer` (spouse/parents/siblings/children families) | list+regex | Specific |
-| Follow-up rewrites | `peopleGrounding.js` | `resolvePeopleFollowUp` + `contextualQuestion` pronoun follow-ups | handlers+regex | Specific |
-| Question-specific answers | `peopleGrounding.js` | `spouseAnswer`, `parentsAnswer`, `parentRoleAnswer`, `siblingAnswer`, `childrenAnswer`, `sisterBirthAnswer` | handlers | Specific |
-| Gender filters | `peopleGrounding.js` | father vs mother role branch, brother vs sister branch, husband vs wife branch | branch logic | Specific |
-| Plural grammar | `peopleGrounding.js` | `children|sons|daughters|sisters|brothers` handling; `role.replace(/s$/,"")` | regex+branch | Specific |
-| Family parser | `familyStatement.js` | `isRelationshipStatement`, `matchRole`, kinship clause starts | handler+regex | Specific |
-| Relationship-change branch | `home.js` | `looksRelational`, `messageMentions`, ending-word branch (`sold/ended/...`) | regex+branch | Specific |
-| Status rules | `graphQuality.js` | `isStatusName` (`completed/pending/active/paid/unpaid/...`) | list+regex | Specific safety |
-| Spending-kind words | `lifeAdvisor.js` | `FACT_PROMPT` spending categories (`cost/payment/debt/income`) | prompt list | Mixed |
-| Spending-kind words | `intentRouter.js` | heuristic financial verbs (`paid/spent/bought/...`) | regex branch | Specific |
-| Spending-kind words | `graphQuality.js` | `MONEY_WORD` (`cash/payment/cost/fee/price`) | list+regex | Specific safety |
-| Property words | `graphQuality.js` | `LAND_WORD` (`plot/parcel/house/shamba/land/property`) | list | Specific safety |
-| Local-language terms | `intentRouter.js`,`familyStatement.js`,`peopleGrounding.js` | terms including `nyumba`, `mke`, `mume`, `baba`, `mama`, `dada` | keyword lists | Specific |
-| Journal no-fact rule | `lifeAdvisor.js` | FACT prompt: "journal is sealed and is not a source of facts" | explicit rule | General privacy rule |
-| Journal-feeling route | `intentRouter.js` + `home.js` | `journal` intent + reflection confirmation prompt | route branch | Mixed |
-| Focus questions | `lifeAdvisor.js` | `suggest()` focus pool (`focus this week`, next phase) | handler+templates | Specific |
-| Timeline question branch | `lifeAdvisor.js` | `How am I tracking against my <place> timeline?` seeded via `firstLocation/firstVisionLocation` | handler+template | Specific |
-| Vision review branch | `lifeAdvisor.js` | next-phase planning prompts using top vision/event | handler+template | Specific |
-| Missing-links branch | `lifeAdvisor.js` | fallback prompt `What connections am I missing?` | handler+template | Specific |
-| Graph query branch | `home.js` | query-specific branches: family-tree, money-flow, path, neighbors | branch handlers | Mixed |
-| Chained relations/paths | `home.js` + `graphQuery` | path query branch (`how am i connected`, `findPaths`) | handler | Mixed |
-| Digest grouping | `digestService.js` | grouped sections (`upcoming`, `queue`, `visions`, `yesterday`) | handler | General mechanism |
-| Timeline/day windows | `digestService.js` | `daysUntilDate`, `daysUntilAnniversary`, stage windows (`0/1/3/7/30`) | handlers+thresholds | Mixed |
-| Pronoun stop words | `peopleGrounding.js`,`intentRouter.js` | `STOP_NAME` / token filtering (`his/her/their/...`) | list | Specific safety |
+| Layer | Files |
+|---|---|
+| answer | `peopleGrounding`, `lifeAdvisor`, `visionReview`, `timeline`, `focus`, `holdings`, `missingLinks` |
+| routing | `intentRouter`, `routes/home`, `followUp`, `commandInterpreter` |
+| statement | `familyStatement`, `statedConnections`, `statedDates`, `relationshipTypes`, `contextEngine`, `fileProcessor`, `peopleLinks`, `userPlaces` |
+| guard | `graphQuality`, `relationshipExtractor`, `entityResolver`, `graph/rebuild` |
+| digest | `digestService` |
+| plumbing | `modelStatus`, `metrics`, `uploadStore`, `routes/email`, `savedSummary`, other routes and config |
 
-### Totals from verified scan
+57 word regexes matched no topic rule. Each was placed by hand: model-output parsing, command grammar, list
+splitting, a single kinship or event word.
 
-- **Question-specific/intent branch handlers**: 31
-- **Distinct keyword/phrase lists**: 19
-- **Distinct regex gates/checks**: 37
-- **Strongly specific items**: 21
-- **Mixed/generalizable items**: 10
+## 1) Verified inventory
+
+### Totals
+
+| Measure | Count |
+|---|---|
+| Files / lines | 54 / 16,733 |
+| Regex literals | 577 |
+| Word regexes | 362 |
+| Word gates (alternations) | 264. The scanner finds 267 alternations; 3 are format only: ordinal suffixes ×2 and an `in <Place>` capture |
+| Word lists (language) | 37, plus 12 stop-word lists and 7 format lists. 84 schema/config lists are not counted |
+| Handlers | 72, plus 7 separate name matchers |
+
+Word regexes by verdict: **specific 267**, safety 37, mixed 4, format 54.
+Word gates by verdict: **specific 195**, safety 33, mixed 3, format 33.
+
+Word regexes by layer: answer 128, routing 95, statement 85, guard 42, format/plumbing 8, digest 4.
+
+Word regexes by topic:
+
+| Topic | Word regexes | Gates |
+|---|---|---|
+| kinship (relation words, English + Swahili) | 105 | 72 |
+| relation vocabulary (`relationshipTypes` predicate synonyms) | 41 | 35 |
+| vital events (born, died, married …) | 28 | 19 |
+| money and currency | 28 | 27 |
+| question forms | 21 | 14 |
+| correction / follow-up / confirm phrasing | 18 | 12 |
+| model output parsing (JSON fences, think tags, …) | 16 | 2 |
+| grammar (articles, list splitting) | 15 | 12 |
+| property and land | 12 | 12 |
+| dates | 12 | 11 |
+| vision and progress | 12 | 10 |
+| command forms (mark / move / link / merge …) | 11 | 5 |
+| trip and building work | 8 | 7 |
+| status words | 7 | 5 |
+| pronouns | 6 | 4 |
+| self (`i`, `me`, `mimi`, …) | 5 | 5 |
+| model errors | 5 | 4 |
+| answer text, documents, file fields, event verbs | 10 | 6 |
+| focus, missing links | 2 | 2 |
+
+### Per file (files with any word regex or word list)
+
+| File | Lines | Word regexes | Gates | Word lists | Layer |
+|---|---|---|---|---|---|
+| `graph/peopleGrounding.js` | 1,038 | 87 | 50 | 25 | answer |
+| `intentRouter.js` | 979 | 51 | 40 | 0 | routing |
+| `graph/relationshipTypes.js` | 215 | 42 | 37 | 0 | statement |
+| `commandInterpreter.js` | 1,726 | 32 | 18 | 2 | routing |
+| `graph/familyStatement.js` | 359 | 25 | 17 | 1 | statement |
+| `graph/graphQuality.js` | 565 | 19 | 17 | 1 | guard |
+| `visionReview.js` | 343 | 14 | 13 | 2 | answer |
+| `graph/relationshipExtractor.js` | 898 | 13 | 11 | 1 | guard |
+| `timeline.js` | 162 | 13 | 12 | 0 | answer |
+| `routes/home.js` | 1,277 | 11 | 8 | 0 | routing |
+| `graph/entityResolver.js` | 401 | 8 | 7 | 0 | guard |
+| `lifeAdvisor.js` | 878 | 6 | 4 | 0 | answer |
+| `holdings.js` | 129 | 6 | 5 | 3 | answer |
+| `fileProcessor.js` | 359 | 6 | 5 | 0 | statement |
+| `graph/statedConnections.js` | 92 | 4 | 4 | 1 | statement |
+| `graph/statedDates.js` | 130 | 4 | 3 | 0 | statement |
+| `contextEngine.js` | 1,071 | 4 | 3 | 0 | statement |
+| `digestService.js` | 669 | 4 | 3 | 0 | digest |
+| `modelStatus.js` | 68 | 4 | 3 | 0 | plumbing |
+| `graph/rebuild.js` | 482 | 2 | 1 | 0 | guard |
+| `focus.js` | 139 | 1 | 1 | 0 | answer |
+| `followUp.js` | 130 | 1 | 1 | 0 | routing |
+| `missingLinks.js` | 168 | 1 | 1 | 1 | answer |
+| `metrics.js`, `routes/email.js`, `uploadStore.js` | | 4 | 0 | 0 | plumbing |
+
+`peopleGrounding.js` holds 87 of the 362 word regexes and 25 of the 37 word lists. Within it the same three-word
+lists recur: `wife/husband/spouse` 6 times, `father/mother/parent` 4 times, `child/son/daughter` 4 times.
+
+### Handlers (72)
+
+**A. Question routes (19).** Each sends a question to one code path, in this order in `lifeAdvisor.chat()`:
+- `resolvePronouns` → `isPeopleQuestion` → `usesRecordedAnswer` → `answerPeopleQuestion`. Inside it there are 8
+  inline branches: family tree, spouse, parents, father, mother, children, sibling births, siblings.
+- `isFocusQuestion` (focus.js)
+- `isMissingConnectionsQuestion` (missingLinks.js; Home checks it first)
+- `isVisionReview`, `isVisionQuestion` (visionReview.js)
+- `isTimelineQuestion` (timeline.js)
+- `isPropertyListQuestion` (holdings.js), and `HOLDINGS_QUESTION` in lifeAdvisor for the model path
+- commands: `looksLikeSystemDateFix`, and the `queryFlags` aggregation (count / sum / list)
+
+Count: 11 functions or constants plus 8 inline branches.
+
+**B. Message gates (21).** They decide how a turn is treated before or around the router:
+- `isRelationshipStatement`, `namesPersonWithRole` (familyStatement)
+- `isPlainFeeling`, `rejectsCorrection`, `isConversationCorrection`, `isNoiseReply`, `clarifiesPreviousAnswer`,
+  `isFreshQuestion`, `contradictsAnswer`, `looksLikeNewEvent`, `heuristic`, `heuristicFacts` (intentRouter)
+- `heuristicClassify` (commandInterpreter)
+- `looksRelational`, `messageMentions`, `isBareDismissal`, `previousWasQuestion` (home)
+- `looksLikeContinuation` (followUp)
+- `progressFacts` (visionReview: a progress statement becomes a card)
+- `proposeParentConnections` (statedConnections)
+- `findStatedDates` (statedDates)
+
+**C. Code answers (21).** Each builds the reply for one kind of question:
+- 9 in peopleGrounding: `familyTreeAnswer`, `spouseAnswer`, `parentsAnswer`, `parentRoleAnswer`,
+  `siblingAnswer`, `siblingBirthAnswer`, `childrenAnswer`, `compoundPeopleAnswer`, `chainedPeopleAnswer`
+- `focusFallback`, `missingLinksText`, `visionAnswer`, `timelineAnswer`, `holdingsAnswer`, `statedDatesLine`
+- `recordsReply` (the reply when no model answers)
+- 4 Home cards: `missingLinksCard`, `visionProgressCard`, `proposedConnectionsCard`, `relationshipCard`
+
+**D. Question rewriters (4).** `resolvePronouns`, `resolvePeopleFollowUp`, `contextualQuestion`, `parseChain`.
+
+**E. Record classifiers by words (7).** `kindFrom` and `isTrip` (timeline); the title kind and `isTripRecord`
+(digest); `guessedSpendingKind` (visionReview); `holdingMentions` (holdings); `missing` checklists (timeline,
+shared by the digest and the vision answer).
+
+**Name matchers (7 separate implementations).**
+- `peopleLinks.nameKeys`: accent-folded; a first name only when it is unique among confirmed people
+- `missingLinks.entityKeys`: a first name only when no other record's name contains it
+- `visionReview.nameKeys` / `nameRuns`: the distinctive run of a title
+- `peopleGrounding` `samePerson` / `namesMatch`
+- `userPlaces.placesIn`
+- `commandInterpreter` `wordMatch` / `scoreName`
+- `entityResolver`
+
+Already general, kept as mechanisms: `savedSummary` (reads the stored record back), `userPlaces` (place words come
+from the user's own records, not a list in source), `focusContext` (date sections), `missing` (shared), `flags`,
+`modelStatus`.
+
+### Duplicated vocabularies (verified)
+
+| Vocabulary | Copies | Difference today |
+|---|---|---|
+| trip / work words | `digestService.js:303-304`, `timeline.js:33-34` | Same words. The digest uses the `i` flag, the timeline lower-cases first |
+| property / land words | `holdings.js:16`, `lifeAdvisor.js:506-507`, `visionReview.js:125` | The vision answer counts `ardhi`, `mashamba`, acres and hectares as land. The property list and the advisor's property context do not |
+| self words | `entityResolver.js:325`, `graphQuality.js:354` take `myself`, not `my`. `rebuild.js:264`, `relationshipExtractor.js:132,419` take `my`, not `myself` | Who counts as "me" depends on the path |
+| currency codes | `fileProcessor.js:7-9` (8 codes). `graphQuality.js:525-527` and `relationshipExtractor.js:701-734` (5 codes) | GBP, UGX and RWF are read from files but not seen by the value guards |
+| death words | `statedDates.js:14`, `familyStatement.js:165,181`, `graphQuality.js:364` | Only the guard knows `alifariki`. Only statedDates knows `passed on`, `deceased` and `buried` |
+| marriage words | `statedDates.js:15`, `peopleGrounding.js:663,681` | Only peopleGrounding counts `engaged` and `joined me` |
+| month names | 4 lists, 6 regexes | Format only |
+| stop words | 12 lists | Each path keeps its own |
 
 ## 2) General vs specific verdict
 
 - **Keep**
-  - One correction/follow-up decision point.
-  - Noise filtering before history reuse.
-  - Evidence-gated extraction and safety lexicons.
-  - Digest windows/grouping as reusable operations.
-
+  - Write-path guards (37 word regexes, safety) as checks, not understanding.
+  - Code that computes from records: dates, sums per currency, the `missing` checklists, the digest windows.
+  - `userPlaces`: words from the user's records instead of lists in source. It is the pattern to copy.
+  - One correction / follow-up decision point.
 - **Consolidate**
-  - Family and relation phrase catalogs spread across router, grounding, parser, and UI.
-  - UI mirrors of server logic (`rejectsCorrection`, noise handling).
-  - Multiple read/answer branches for related intents (home/advisor/digest).
+  - Kinship: 105 word regexes across 9 files (peopleGrounding 65, familyStatement 15, intentRouter 8,
+    entityResolver 7, and 2 each in home, contextEngine, graphQuality, statedConnections, lifeAdvisor). Add 25 word
+    lists, 23 of them in peopleGrounding, plus the 41 relation-vocabulary regexes in relationshipTypes.
+  - The 7 name matchers into one.
+  - The duplicated vocabularies in the table above, until they are retired.
+  - The 19 question routes into one understanding step plus operations (section 4).
 
-## 3) Person/project/place read paths and disagreements
+## 3) Person / project / place read paths and where they disagree
 
 ### Person reads
 
-1. `lifeAdvisor.chat()` -> people-grounding path or model path.
-2. `home.runGraphQuery()` -> graph-query branch and advisor follow-through.
-3. `intentRouter.routeIntent()` -> people question overrides.
+1. `lifeAdvisor.chat()` → `answerPeople`: the code answer when `usesRecordedAnswer` passes, else one model call
+   with the people context. Dates come only from records; names and roles also come from event text.
+2. `peopleLinks`: a person counts when they have a confirmed relationship to another record. Used when saving
+   events and journal entries, and by the bridge.
+3. `missingLinks`: any person record that is not merged or archived. **Disagrees with 2:** missing links can
+   propose linking a person whom automatic linking would never link. Every suggestion is unticked and only a
+   confirm writes, so ADR 0002 holds, but the two paths disagree about who counts.
+4. `statedConnections`: the parent must be a confirmed person, the same rule as 2.
 
-### Project/place reads
+### Project / place reads: when a record belongs to a project
 
-1. **Vision answer path**: advisor reads visions and linked locations via `connectedEntities` (`visionLocation`).
-2. **Timeline answer path**: advisor timeline prompt seeded from top event/vision title + first location.
-3. **Digest path**: strict date-window computations (`daysAway`) and grouped output.
-4. **Missing-links path**: code branch that emits a prompt template fallback (`What connections am I missing?`).
+| Path | Rule |
+|---|---|
+| Vision answer (`visionEvents`) | linked to the vision, **or** a people/places ref to a record the vision links, **or** the vision's name in title, text, tags or refs |
+| Digest "Coming up" (`projectIds`) | a `role: "project"` ref in `people` shared with another record (places refs are not read), plus the trip date window |
+| Timeline answer (`timelineSubjects`) | the asked name is a word in the title (the meaning too for trip questions). No refs |
+| Missing links | the name appears in the text and there is no ref, relationship or vision pair |
+| Property list (`holdings`) | text patterns (plot numbers, `<kind> in <Place>`), with no refs |
+| Commands (`searchEvents`) | word match on fields |
 
 ### Where they disagree today
 
-- Timeline tends to prioritize recent titles/ordering, while vision-location reads rely on relationship links.
-- Vision/location reads are entity-link driven; timeline prompts can be title/location mixed.
-- Digest is deterministic date math; advisor responses are semantic and may emphasize different records.
-- Missing-links is currently prompt-template output, not a unified graph operation with citations.
+- **Linked but not named in the title:** the vision answer and the digest group include the record; the timeline
+  answer leaves it out.
+- **Named but not linked:** the vision answer includes it, the digest group leaves it out, and missing links
+  offers to link it.
+- **Trip or work kind:** the digest decides per record from its own title; the timeline decides per group, from
+  the question's topic or any title in the group. The same group can be "work" in one and "trip" in the other.
+- **Land:** a record that says `ardhi` counts as land spending in a vision answer but is not a holding.
+- **Dates:** the digest and focus use status and dates only. The vision answer sorts by status and dates. The
+  timeline counts from the next recorded date. These agree on dates; they differ in which records they look at
+  (above).
 
 ## 4) Consolidation target
 
@@ -98,30 +242,24 @@ Notes from verification:
 
 - **Model does understanding.**
 - **Code does operations.**
-- **Lexicons survive only as safety checks/fallback guards** (not primary understanding).
+- **Word lists survive only as safety checks and fallback guards**, not as the primary understanding.
 
 ### One understanding step for all inputs
 
-Single normalized understanding layer for:
-
-- statements,
-- questions,
-- email,
-- documents/files,
-- journal/reflection entries.
+A single normalised understanding layer for statements, questions, email, documents and files, and journal or
+reflection entries.
 
 Output contract:
+- intent;
+- entities (person / project / place / …), resolved against the user's records;
+- operation request (`lookup`, `count`, `sum`, `date`, `path`, `timeline`, `review`, `missing`);
+- confidence;
+- citation requirement;
+- write-proposal metadata, when applicable.
 
-- intent,
-- entities (person/project/place/etc.),
-- operation request (`lookup`, `count`, `sum`, `date`, `path`, `timeline`, `review`),
-- confidence,
-- citation requirement,
-- write-proposal metadata (when applicable).
+### One operation / answer path
 
-### One operation/answer path
-
-Unified operations over entity/record neighborhood:
+Operations over an entity and its records, with one membership rule (section 3):
 
 - `resolve_subjects`
 - `query_neighbors`
@@ -130,19 +268,17 @@ Unified operations over entity/record neighborhood:
 - `path_between`
 - `cite_records`
 
+`commandInterpreter.queryFlags` (list / count / sum) and the `missing` checklists are existing seeds of this.
+
 ## 5) Discovery mode: background proposal job with evidence
 
-Add first-class discovery:
+1. A background worker scans new and updated records.
+2. It generates **proposed connections or facts** with source evidence.
+3. It presents review actions: confirm, dismiss, defer.
+4. Status changes are stored explicitly; rejected proposals are kept with their reason.
 
-1. Background worker scans new/updated records.
-2. Generates **proposed connections/facts** with source evidence.
-3. Presents review actions:
-   - confirm,
-   - dismiss,
-   - defer.
-4. Stores explicit status transitions; rejected proposals retained with reason.
-
-This preserves model-proposes/user-confirms while enabling continuous graph growth.
+This keeps "model proposes, user confirms" while the graph keeps growing. The missing-links card is the first
+form of this.
 
 ## 6) Data shape (Stage 0.5) from claims-store model
 
@@ -152,83 +288,88 @@ Introduce one canonical model:
 
 - **Entity**
 - **Relation** (typed edge)
-- **Fact/Claim** (typed statement with evidence + status)
+- **Fact / Claim** (typed statement with evidence and status)
 
-Each fact/relation carries:
+Each fact or relation carries:
 
-- source refs,
-- evidence text/snippets,
-- status (`proposed|confirmed|rejected|superseded`),
+- source refs;
+- evidence text or snippets;
+- status (`proposed|confirmed|rejected|superseded`);
 - provenance metadata.
 
 ### Migration mapping
 
-- Existing **events** -> primary evidence sources that mint claims/facts.
-- Existing **person records/entities** -> canonical entities.
-- Existing **relationships** -> typed relations with migrated status/provenance.
-- Existing **vision links** (`connectedEntities`) -> typed relations/claims with role labels.
+- Existing **events** → primary evidence sources that mint claims and facts.
+- Existing **person records / entities** → canonical entities.
+- Existing **relationships** → typed relations, keeping status and provenance.
+- Existing **vision links** (`connectedEntities`, `connectedEvents`) → typed relations or claims with role labels.
+- Existing **event refs** (`people`, `places`, `role: "project"`) → typed relations. This is the link that the
+  read paths in section 3 interpret differently.
 
-This stage is schema/shape alignment only; behavior remains unchanged.
+This stage is schema and shape alignment only; behaviour stays unchanged.
 
 ## 7) Effort and staged plan (prod-safe)
 
-Estimated effort: **4-5 weeks** with feature flags.
+Estimated effort: **4-5 weeks**, with feature flags.
 
 ### Stage 0 — Baseline guardrails (2-3 days)
 
-- Freeze current behavior with regression tests.
+- Freeze current behaviour with regression tests.
 - Add observability (answer path + citation coverage).
-- No prod behavior change.
+- No prod behaviour change.
 
 ### Stage 0.5 — Data shape alignment (4-6 days)
 
-- Introduce canonical entity/relation/fact model.
-- Build migration adapters from events, person records, relationships, vision links.
-- Keep existing APIs stable through compatibility layer.
+- Introduce the canonical entity / relation / fact model.
+- Build migration adapters from events, person records, relationships, vision links and event refs.
+- Keep existing APIs stable through a compatibility layer.
 
 ### Stage 1 — Unified understanding (6-8 days)
 
-- Build normalized understanding for all inputs.
-- **Shadow-run on dev or capped sample only** (not every prod save).
+- Build normalised understanding for all inputs.
+- **Shadow-run on dev or a capped sample only** (not every prod save).
 - Compare with current routing outputs.
 
 ### Stage 2 — Unified operations (6-8 days)
 
-- Implement operation toolkit (count/sum/date/path/cite).
-- Map existing specific handlers gradually.
-- Keep lexicons as safety/fallback only.
+- Implement the operation toolkit (count / sum / date / path / cite / missing) with one membership rule.
+- Map the 19 question routes and 21 code answers onto it gradually.
+- Keep word lists as safety and fallback only.
 
 ### Stage 3 — Discovery proposals (5-6 days)
 
-- Add background proposal pipeline + review queue integration.
+- Add the background proposal pipeline and review-queue integration.
 - Enforce explicit evidence and status transitions.
 
 ### Stage 4 — Cutover and simplification (4-5 days)
 
-- Remove duplicated UI/server phrase logic.
+- Remove duplicated vocabularies and the 7 name matchers in favour of one.
 - Retire redundant relation-specific direct-answer branches.
-- Keep rollback flag for one release cycle.
+- Keep a rollback flag for one release cycle.
 
 ### Separate agent for synthetic test life
 
-A separate agent should generate and maintain synthetic multi-domain fixtures:
-
-- business,
-- vehicle,
-- loan,
-- community role.
+A separate agent should generate and maintain synthetic multi-domain fixtures: business, vehicle, loan,
+community role.
 
 ## 8) Pass criteria (all stages)
 
 - **Family golden passes at every stage**.
 - **Prod golden passes at every stage**.
-- One understanding payload shape for chat/email/docs/journal.
-- >=95% factual answers from unified operations with citations.
+- One understanding payload shape for chat, email, documents and journal.
+- >=95% of factual answers from unified operations, with citations.
 - No silent sensitive auto-link writes; proposal status required.
-- Timeline/vision/digest date math and citations are consistent.
-- Legacy phrase logic reduced to safety/fallback layer.
+- Timeline, vision and digest date math and citations are consistent.
+- Legacy phrase logic reduced to a safety and fallback layer.
+
+Measured against this audit:
+
+- The specific word regexes fall from 267 toward the safety and format layers only.
+- The 19 question routes become one.
+- The project-membership table in section 3 has one row.
 
 ## 9) Directional decision
 
-- Splitting `peopleGrounding` into per-relation modules increases specialization/divergence.
-- Direction remains: one understanding step + one code-operation answer path.
+- Splitting `peopleGrounding` into per-relation modules would increase specialisation and divergence. It already
+  holds 87 word regexes and 25 word lists.
+- The direction stays: one understanding step plus one code-operation answer path.
