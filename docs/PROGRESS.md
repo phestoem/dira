@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-04
+Last updated: 2026-12-04 (late)
 
 ## Current goal
 Now (Phesto, 2026-11-18, from real use): 1 follow-ups attach to the last
@@ -14,6 +14,29 @@ personal data out of main's source into the database → the rest of the
 plan. One item per commit, family golden test before each commit.
 
 ## Done (with commit hashes)
+- 2026-12-04 23:1x: pushed personal (3d77a74) on Phesto's yes. Then three items, one commit each:
+  - a79575e GRILLING_AGENDA.md: the real project name replaced by "a project that is also a vision". Contamination word
+    list over the file: 1 hit before, 0 after; repo contamination test 1/1. (The test itself does not scan docs/.)
+  - 830fc45 Guardrail fails closed (.claude/hooks/block_dangerous_git.py, called by block-dangerous-git.sh; any exit but 0,
+    a crash or a missing python3 blocks). A command that mentions push (or a git alias that expands to push) must
+    parse completely and every target it can update must be known and not main, else it is blocked: shell
+    expansion ($, backticks, globs, braces), subshells, heredocs, wrappers like bash -c / xargs, unknown push
+    options, -c / --git-dir / GIT_* env, remote.*.push or mirror config, push.default=matching, --all / --mirror
+    / --prune, a detached HEAD, `cd -` or an unknown directory. Tested by feeding the hook JSON in throwaway
+    clones on main and on personal, nothing pushed: all 12 earlier gaps now block; the 8 earlier blocks still
+    block; 13 normal commands allowed (push origin personal, plain push from personal, HEAD from personal, `git
+    log main`, `maintenance`, a commit message saying push, `... 2>&1 | tail`, `cd <dir> && git push origin
+    personal`); 25 more bypass shapes block (newline, bash -c, $var, {main,x}, ma\in, "ma""in", (cd) subshell,
+    `:`, --delete main, :main, -c push.default, GIT_DIR, --prune, HEAD~1:main, `echo a#; push`, xargs, --repo=,
+    MAIN, unknown option, cd -, unclosed quote, alias pp=push, remote.origin.push, detached HEAD). Known cost: a
+    heredoc commit message that contains the word "push" is blocked (use `git commit -F <file>`). Still outside
+    it: scripts that push internally (npm scripts, deploy scripts), `gh api` ref updates, and an alias defined
+    only in a repo you `cd` into. The hook only runs in sessions whose project is dira-dev.
+  - GENERALITY_AUDIT.md section 7: estimate redone from section 1's counts, stage by stage with stated rates:
+    43-53 working days (about 9-11 weeks), was 4-5 weeks. Stage 0 and Stage 4 grew most.
+  - Golden fixture 27/27 + gates before each commit (logs/golden-agenda-fixture-20261204-2318.log,
+    golden-guardrail-fixture-20261204-2322.log, golden-estimate-fixture-20261204-2326.log). No live readonly run:
+    no API code changed. The dev API was down at the start; restarted with api/scripts/dev-restart.sh.
 - 2026-12-04: pulled the laptop's skills setup, guardrail hook, CONTEXT.md, ADRs, GRILLING_AGENDA.md and
   GENERALITY_AUDIT.md (fast-forward 5fd02fa..d7db363).
   - Main-push guardrail (.claude/hooks/block-dangerous-git.sh) re-tested here by feeding it the JSON Claude Code
@@ -941,10 +964,9 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
-- Guardrail gaps (2026-12-04, see Done): extend the hook to the refspec, --all/--mirror, `git -C`, compound
-  command and env-prefix forms, or rely on a server-side rule (branch protection on main)?
-- docs/GRILLING_AGENDA.md (from the laptop) names personal identifiers (3 under the contamination test's word
-  list); CLAUDE.md keeps personal data out of docs. Reword it?
+- Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
+  cover pushes from scripts and `gh api`, which no client hook sees. Want it?
+- Contamination test scans api/src, api/test and web/ only, not docs/. Extend it to docs/?
 - Backfill: link confirmed people in the 44 existing dira_dev events
   (13 would get links) and in prod? A one-off script, dry run first.
 - Two-letter first names ("Bo") do not link alone (false-match guard);

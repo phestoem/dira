@@ -310,27 +310,43 @@ This stage is schema and shape alignment only; behaviour stays unchanged.
 
 ## 7) Effort and staged plan (prod-safe)
 
-Estimated effort: **4-5 weeks**, with feature flags.
+Estimated effort: **43-53 working days, about 9-11 weeks**, with feature flags (was 4-5 weeks, set before the
+counts in section 1). Each stage is sized from those counts at a stated rate; the rates are assumptions, not
+measurements. Change a rate and the total follows. One item per commit with the family golden before each is part
+of every rate.
 
-### Stage 0 — Baseline guardrails (2-3 days)
+| Stage | Work counted (section 1) | Rate assumed | Days |
+|---|---|---|---|
+| 0 Baseline | 72 handlers, one regression case each; some already covered by the 27 golden cases | 12-15 cases a day, plus 1 day observability | 5-6 |
+| 0.5 Data shape | 5 sources to migrate (events, person records, relationships, vision links, event refs), compatibility layer, the 4 read paths that disagree on project membership | 1 day a source, 1-2 days the layer, 0.5 day a read path | 6-8 |
+| 1 Understanding | 44 decision points to shadow: 19 question routes, 21 message gates, 4 rewriters | build 2-3 days, then 7-8 points compared a day | 8-10 |
+| 2 Operations | 6 operations to build; 28 answers to move onto them: 21 code answers, 7 classifiers | 0.5 day an operation, 4-5 answers a day | 9-11 |
+| 3 Discovery | proposal job and review queue (not driven by the counts) | as before | 5-6 |
+| 4 Cutover | 267 specific word regexes in 23 files (146 of them kinship and relation vocabulary in 2 files); 7 name matchers into 1; 6 duplicated vocabularies | 35-45 regexes a day with golden, 2-3 days matchers, 1 day vocabularies | 10-12 |
+| **Total** | | | **43-53** |
+
+The biggest changes from the old estimate: Stage 0 (72 handlers to freeze, not 2-3 days of work) and Stage 4
+(267 specific regexes to retire one golden-checked commit at a time, not 4-5 days).
+
+### Stage 0 — Baseline guardrails (5-6 days)
 
 - Freeze current behaviour with regression tests.
 - Add observability (answer path + citation coverage).
 - No prod behaviour change.
 
-### Stage 0.5 — Data shape alignment (4-6 days)
+### Stage 0.5 — Data shape alignment (6-8 days)
 
 - Introduce the canonical entity / relation / fact model.
 - Build migration adapters from events, person records, relationships, vision links and event refs.
 - Keep existing APIs stable through a compatibility layer.
 
-### Stage 1 — Unified understanding (6-8 days)
+### Stage 1 — Unified understanding (8-10 days)
 
 - Build normalised understanding for all inputs.
 - **Shadow-run on dev or a capped sample only** (not every prod save).
 - Compare with current routing outputs.
 
-### Stage 2 — Unified operations (6-8 days)
+### Stage 2 — Unified operations (9-11 days)
 
 - Implement the operation toolkit (count / sum / date / path / cite / missing) with one membership rule.
 - Map the 19 question routes and 21 code answers onto it gradually.
@@ -341,7 +357,7 @@ Estimated effort: **4-5 weeks**, with feature flags.
 - Add the background proposal pipeline and review-queue integration.
 - Enforce explicit evidence and status transitions.
 
-### Stage 4 — Cutover and simplification (4-5 days)
+### Stage 4 — Cutover and simplification (10-12 days)
 
 - Remove duplicated vocabularies and the 7 name matchers in favour of one.
 - Retire redundant relation-specific direct-answer branches.
