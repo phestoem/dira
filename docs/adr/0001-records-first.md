@@ -1,15 +1,7 @@
-# ADR 0001: Records First
+# Sources first (intake before assertions)
+
+Every intake is stored as an immutable **source** before facts, events, or links are derived. Answers and computations cite sources through confirmed facts/events. Replaces the earlier draft phrasing “records first” after “record” was dropped as a domain noun (ADR 0006, 0007).
 
 ## Status
-Draft — to be settled in grilling
 
-## Context
-The system needs a stable foundation for reasoning, review, and traceability.
-
-## Decision
-Store and organize information as records before deriving higher-level summaries or actions.
-
-## Consequences
-- Traceability improves because conclusions point back to records.
-- Reprocessing and audit become predictable.
-- Upstream ingestion quality has a direct impact on downstream behavior.
+Settled in grilling (implied by event/source and vocabulary).

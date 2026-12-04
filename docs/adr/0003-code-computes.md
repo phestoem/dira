@@ -1,15 +1,7 @@
-# ADR 0003: Code Computes, Not Prompts
+# Model understands; code computes
+
+The model (and extractors) produce understanding and **proposals**. Deterministic code performs operations: counts, sums, date math, paths, neighbourhood queries, and “recorded / not recorded.” Lexicons survive only as safety/fallback checks. Aligns with fact truth (ADR 0002) and the generality audit consolidation target.
 
 ## Status
-Draft — to be settled in grilling
 
-## Context
-Core logic must be consistent, testable, and explainable across runs.
-
-## Decision
-Use deterministic code for core computations; use model output as input or suggestion, not as the compute engine.
-
-## Consequences
-- Behavior is easier to test and debug.
-- Output quality depends less on prompt variance.
-- Some implementation effort moves from prompt design to application logic.
+Settled in grilling (implied by fact truth + confirmation; not a separate agenda Q).

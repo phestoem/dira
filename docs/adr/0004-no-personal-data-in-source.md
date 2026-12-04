@@ -1,15 +1,7 @@
-# ADR 0004: No Personal Data in Source
+# No personal data in the git tree
+
+Do not store personal data in source code, committed fixtures, prompts, or docs. Personal data lives in the database (and encrypted backups). Use synthetic data in tests. Diary sealed content never goes to models or logs (ADR 0012).
 
 ## Status
-Draft — to be settled in grilling
 
-## Context
-Source repositories are long-lived and widely replicated, so sensitive content risk compounds over time.
-
-## Decision
-Do not store personal data in source code, committed fixtures, or repository-managed prompts.
-
-## Consequences
-- Privacy and compliance risk is reduced.
-- Development requires synthetic, masked, or externalized data.
-- Tooling and review need ongoing checks for accidental disclosure.
+Settled in grilling (aligned with personal-scope rules; reinforced by diary sealing).
