@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-05 17:10 (Europe/Helsinki)
+Last updated: 2026-12-05 17:30 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -9,13 +9,22 @@ its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One 
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. 01b applied on dira_dev; two live answers changed (see Open questions), waiting for Phesto.
-  Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json (applied),
+- Nothing running. 01b done on dira_dev (rounds 1-4), pushed; prod run waits for Phesto after he has seen the
+  results.
+  Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
   needs a read-only prod mode added under ADR 0014.
 
 ## Done (with commit hashes)
+- 2026-12-05 17:0x-17:2x: 01b round 4 on dira_dev (Phesto). 9 people/name notes restored as events (lifecycle
+  unset; ticket 15 makes them source-only at cutover); person kinds set as his manual edits (one manual_edit source);
+  backup /opt/qusaz/backups/dira_dev/dira_dev_pre_01b_round4_20261205_170752.dump; one transaction, 13 changes.
+  "I have four sisters" (a count with no names) now routes as a statement by code (familyStatement.isCountStatement
+  + intentRouter). Golden: 3 new cases (who-are-my-sisters, family-tree-daughters, stricter four-sisters-statement)
+  and one seed ("X is my youngest daughter"). npm test 128/128; fixture 29/29 + gates; live readonly 29/29, no rows
+  changed (logs/npmtest-01b-r4-20261205-1710.log, logs/golden-01b-r4-fixture-20261205-1715.log,
+  logs/golden-01b-r4-live-20261205-1720.log).
 - 2026-12-05 16:4x: 01b applied on dira_dev (details in the 01b ticket). Backup
   /opt/qusaz/backups/dira_dev/dira_dev_pre_01b_apply_20261205_164704.dump. One Serializable transaction matched by
   id + current value: 112 field changes on 60 events (truth confirmed 60; 9 people/name notes source-only and 1
@@ -895,6 +904,8 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-05 17:20, after 01b round 4: npm test 128/128; fixture golden 29/29 + gates; live readonly dira_dev 29/29,
+no rows changed.
 2026-12-05 16:50, after the 01b apply on dira_dev: fixture golden 27/27 + reset and upload-keep gates; live
 readonly 27/27, no rows changed (two answers changed in content, see Open questions).
 2026-12-05 16:05, `personal` + 01b adapter fix: npm test 126/126 (concurrency 2); fixture golden 27/27 + reset
@@ -996,12 +1007,12 @@ Checked 2026-11-18 (read-only, earlier):
 
 ## Open questions for Phesto
 - 01b open items (2026-12-05): (a) one event's amount (392,000) differs from its items' sum (320,000); (b) one
-  land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) a payment plan: was the
-  October installment paid? (unanswered, nothing changed); (d) the "still owed" money fact came from a reply that
+  land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
+  (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
   kept the other option text, check it.
-- 01b answer changes on dev (3/3 repeat runs, golden still passes): a child lost the "daughter" label (people
-  grounding read it from an event now archived as a duplicate); "I have four sisters" now routes to a model answer
-  that says three. Options: un-archive those events until cutover, or confirm the facts onto the entities.
+- 01b: "X and Y are my daughters" (plural) does not set person kinds; only "X is my daughter" does. Fix?
+- 01b: a child's birth date on the person record (30 Jun) differs from the date in the golden seed (20 Jun). Which is
+  right?
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?

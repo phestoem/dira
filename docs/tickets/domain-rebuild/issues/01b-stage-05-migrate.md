@@ -15,6 +15,13 @@
   in_progress 2, unset 2 (one open conflict, one progress update kept until cutover); archived 27 (lifecycle unset).
   Links: confirmed 17, rejected 2, proposed 2. Facts: proposed 8.
 - Golden fixture 27/27 + gates; live readonly 27/27, no rows changed. Two live answers changed (see PROGRESS).
+- Round 4 (same day, Phesto): the 9 people/name notes restored as events (lifecycle unset; source-only at cutover,
+  ticket 15), person kinds set as his manual edits (3 sons, 1 daughter; one `manual_edit` source). Backup
+  `/opt/qusaz/backups/dira_dev/dira_dev_pre_01b_round4_20261205_170752.dump`; one transaction, 13 changes, matched
+  by id + current value. Events now: lifecycle unset 11, done 24, planned 5, in_progress 2; archived 18.
+- "I have four sisters" now routes as a statement by code (it flipped between statement and model answer, 32 of 54
+  past live runs answered; the answer miscounted although its prompt listed all four sisters: no event caused it).
+  Golden: fixture 29/29 + gates, live readonly 29/29, no rows changed (3 new cases).
 
 - [ ] Dry-run list is produced from prod read-only and approved in-session before apply
 - [ ] Apply is one transaction; mismatch with dry-run writes nothing

@@ -10,9 +10,13 @@
 - [ ] ≥95% ops-path metric on harness (telemetry-defined)
 - [ ] Family golden and prod golden pass
 - [ ] Residual ≤5% is clarify/defer or non-factual — not invented “recorded” prose
-- [ ] Legacy events kept only because current answers read them become source-only here (Phesto, 2026-12-05):
-  `88730759…` (a cost list; vision spending reads its amount) and `b162c27e…` (a progress update; its progress is
-  already a proposed `progress` fact on `0e1443d3…`). Archive each event and point it at its input row, as 01b did
-  for the other source-only events. Full ids in the 01b plan (logs/, gitignored).
+- [ ] Legacy events kept only because current answers read them become source-only here (Phesto, 2026-12-05).
+  Archive each one (lifecycle unset) and point its `sourceIds` at its input row; full ids in the 01b plans
+  (logs/01b-plan-dev-20261205-r3.json and -r4.json, gitignored):
+  - `88730759…` a cost list (vision spending reads its amount);
+  - `b162c27e…` a progress update (its progress is already a proposed `progress` fact on `0e1443d3…`);
+  - 9 people/name notes, archived in 01b and restored the same day because people answers still read event text:
+    `ae19f5e8…`, `078aad47…`, `89d8fe8d…`, `d199a7d4…`, `0b6c6284…`, `dc60f63a…`, `3e6e11ae…`, `e9a629c2…`,
+    `4333ec32…`. Their `sourceIds` already cite their input rows; their missing facts exist as proposed facts/links.
 - [ ] People answers stop reading event text for kinship/gender (`peopleGrounding.kindOf` falls back to event
   records): seen in 01b on dev, where archiving a duplicate event dropped a child's "daughter" label.
