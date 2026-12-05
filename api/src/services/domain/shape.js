@@ -152,6 +152,18 @@ export function presentFact(row) {
 }
 
 /**
+ * An entity counts as confirmed unless it was created as a proposal (attributes.truthStatus proposed/rejected/
+ * superseded) or is merged or archived. Legacy entities carry no truth status and read as confirmed (01b).
+ * @param {object} row Entity row
+ */
+export function isConfirmedEntity(row) {
+  if (!row || typeof row !== "object") return false;
+  const truth = pickTruth(row.attributes?.truthStatus);
+  if (truth && truth !== TRUTH.confirmed) return false;
+  return !row.mergedIntoId && row.status !== "archived" && row.status !== "merged";
+}
+
+/**
  * Decision (owner, 2026-12-05, ticket 02): a confirmed entity's own attributes are confirmed facts until cutover.
  * Birth/death dates (stored as whole days) and kind read as facts citing the entity (no source row behind them).
  * Entities created as proposals (attributes.truthStatus proposed/rejected), merged or archived yield nothing.
@@ -159,8 +171,7 @@ export function presentFact(row) {
  */
 export function entityAttributeFacts(row) {
   if (!row || typeof row !== "object") throw new Error("entity row required");
-  const truth = pickTruth(row.attributes?.truthStatus);
-  if ((truth && truth !== TRUTH.confirmed) || row.mergedIntoId || row.status === "archived" || row.status === "merged") return [];
+  if (!isConfirmedEntity(row)) return [];
   const citesEntity = { id: row.id, name: row.name || "" };
   const fact = (predicate, value) => ({
     kind: "fact",
