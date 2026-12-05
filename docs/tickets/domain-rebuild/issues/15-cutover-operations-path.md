@@ -2,7 +2,7 @@
 
 **What to build:** Home/advisor factual questions route through question→plan and operations. Path telemetry measures ≥95% operations-only answers on the combined golden + synthetic harness. Phrase handlers remain safety/fallback only. Family golden and prod golden pass. No silent model answers claiming recorded facts.
 
-**Blocked by:** 04, 05, 06, 08, 09, 10, 12, 13, 14
+**Blocked by:** 01b, 04, 05, 06, 08, 09, 10, 12, 13, 14
 
 **Status:** draft — pending January review
 
