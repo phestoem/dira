@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-06 01:20 (Europe/Helsinki)
+Last updated: 2026-12-06 01:10 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -20,7 +20,14 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   set it) and the Home glue (src/services/understand/homeV2.js; home.js: one flag-guarded branch before the router,
   the proposal_card kind in confirm/dismiss; web reuses the checkbox card) with the end-to-end test
   (test/understand-tracer.test.js: statement -> card -> confirm -> cited answer through /home/input and
-  /home/confirm, stub model server; flag off -> understand never called). Next: the eval cell (real model calls).
+  /home/confirm, stub model server; flag off -> understand never called). Eval cell (api/scripts/eval/understand/, npm run
+  eval:understand; synthetic user on dira_dev, deleted after; 13 statements + 2 questions, 3 runs): first run recall
+  42.2% (prompt schema gaps: no evidence / flat date / new person read as other); after a prompt fix, flat-date
+  reading and kin pinned when name and kin agree: recall 80.0% each run, precision 100%, wrong-person 0, questions
+  2/2, feeling and out-of-class 0 proposals, Swahili cases pass. FAIL vs the 85% floor: 3 cases fail every run
+  (pronoun evidence "she lives in Oslo", paraphrased date evidence, "my friend Oda" read as other). Waiting for
+  Phesto's decision on the next step (see Open questions). Logs: logs/eval-understand-02-20261206-r1.log, -r2.log
+  and logs/eval-understand-2026-12-05T22-5*.json. Cost: 90 calls, $0.011 in all.
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
@@ -949,6 +956,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-06 01:05, domain/02-tracer eval cell (3 runs each): recall 42.2% -> 80.0% (floor 85%), precision 100%, wrong-person 0; npm test 176/176; fixture golden 29/29.
 2026-12-06 01:15, domain/02-tracer after the Home glue (flag off): npm test 174/174; web tsc clean; fixture golden 29/29 + gates; live readonly dira_dev 29/29, no rows changed.
 2026-12-06 00:25, domain/02-tracer after the understand step: npm test 168/168; fixture golden 29/29 + gates.
 2026-12-05 23:35, domain/02-tracer after the answer path: npm test 152/152; fixture golden 29/29 + gates.
@@ -1071,6 +1079,10 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
+- 02 eval at 80% recall (floor 85%), wrong-person 0. Options for the 3 failing cases: (a) bind a pronoun to the one
+  person its sentence names (only when the sentence names exactly one); (b) when the model's evidence is not exact,
+  let code take the sentence that contains all the fact's parts as evidence (a repair, against the "never repair"
+  rule); (c) a prompt change for named non-list people; or accept 80% for the tracer.
 - 01b open items (2026-12-05): (a) one event's amount (392,000) differs from its items' sum (320,000); (b) one
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
