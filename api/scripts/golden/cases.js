@@ -9,6 +9,7 @@ export const SEED_MESSAGES = [
   "My youngest sister Zenah Enock Mwakyusa was born on 3 February 1993.",
   "I married Zelda Goodluck Mambosho on 5 August 2006.",
   "Patrick was born on 25 September 2008, Presley on 11 December 2012 and Prisha on 20 June 2020.",
+  "Prisha is my youngest daughter.",
   "I own two plots in Kitunda, plot numbers P9104 and P9098.",
   "I bought land in Jambiani for 2,000,000 TSH in 2021.",
   "I have land in Ntabha, Mbeya, and a house in Kisarawe. Tuliza Nafsi is our place in Zanzibar.",
@@ -210,6 +211,11 @@ export const CASES = [
     check: ({ answer, turn }) => [...answered(turn), ...has("Jeni", "Leah", "Neema", "Zenah")(answer), ...lacks("Zelda")(answer)],
   },
   {
+    id: "who-are-my-sisters",
+    turns: ["who are my sisters?"],
+    check: ({ answer, turn }) => [...answered(turn), ...has("Jeni", "Leah", "Neema", "Zenah")(answer), ...lacks("Zelda")(answer)],
+  },
+  {
     id: "sister-births",
     turns: ["when were my sisters born?"],
     check: ({ answer }) => [
@@ -274,6 +280,16 @@ export const CASES = [
     },
   },
   {
+    // Each child's gender comes from the records (person kind), not from event text that may be archived.
+    id: "family-tree-daughters",
+    turns: ["show my family tree"],
+    check: ({ answer }) => {
+      const children = answer.split("\n").find((line) => /^\s*Children:/.test(line)) || "";
+      if (!children) return ["no Children line"];
+      return ["Careen", "Prisha"].filter((name) => !new RegExp(`\\b${name} \\(daughter\\b`).test(children)).map((name) => `${name} not shown as a daughter`);
+    },
+  },
+  {
     // A stated connection with an exception: a card of the connections to add (or, once confirmed, "already
     // recorded"), covering the four children and never the excepted one. Nothing is written by asking.
     id: "mother-of-children-statement",
@@ -293,11 +309,15 @@ export const CASES = [
     },
   },
   {
+    // A count with no names is a statement (kept only after confirming), never answered as a question: answering it
+    // made the model recount the records and say "three recorded sisters" (2026-12-05).
     id: "four-sisters-statement",
     turns: ["I have four sisters"],
     countsEvents: true,
-    check: ({ eventsCreated, turn }) => {
+    check: ({ eventsCreated, turn, answer }) => {
       const failures = eventsCreated ? [`${eventsCreated} new event(s) created`] : [];
+      if (turn.response.routing?.intent !== "intake_text") failures.push(`not treated as a statement (intent ${turn.response.routing?.intent})`);
+      if (/\b(three|3|two|2|one|1)\b[^.\n]*\bsisters?\b/i.test(answer)) failures.push("answers with a wrong count of sisters");
       if (turn.response.result?.type === "saved") failures.push("saved an event");
       if (turn.response.result?.type === "relationship_preview") failures.push("offered connections the message doesn't name");
       return failures;
