@@ -12,8 +12,14 @@ import { createUnderstandModel, OPENAI_MODEL } from "../../../src/services/under
 import { valueKey } from "../../../src/services/confirm/proposals.js";
 import { CASES, PEOPLE, QUESTIONS, SELF } from "./cases.js";
 
-// USD per million tokens for gpt-4o-mini (OpenAI list price; cached input at half price).
-const PRICE = { input: 0.15, cachedInput: 0.075, output: 0.6 };
+// USD per million tokens (OpenAI list prices; not checked against the official page on 2026-12-06).
+// Pick the model with DIRA_UNDERSTAND_MODEL (config only; same prompt and call).
+const PRICES = {
+  "gpt-4o-mini": { input: 0.15, cachedInput: 0.075, output: 0.6 },
+  "gpt-4.1": { input: 2, cachedInput: 0.5, output: 8 },
+};
+const PRICE = PRICES[OPENAI_MODEL];
+if (!PRICE) { console.error(`no price for ${OPENAI_MODEL}; add it to PRICES`); process.exit(2); }
 const RECALL_FLOOR = 0.85;
 
 const args = process.argv.slice(2);
@@ -125,6 +131,7 @@ async function main() {
   const mean = (k) => report.runs.reduce((a, r) => a + (r[k] ?? 0), 0) / report.runs.length;
   report.mean = { recall: mean("recall"), precision: mean("precision"), wrongPerson: report.runs.reduce((a, r) => a + r.wrongPerson, 0) };
   report.total = { calls: report.runs.reduce((a, r) => a + r.calls, 0), input: report.runs.reduce((a, r) => a + r.usage.input, 0), cachedInput: report.runs.reduce((a, r) => a + r.usage.cachedInput, 0), output: report.runs.reduce((a, r) => a + r.usage.output, 0), costUsd: report.runs.reduce((a, r) => a + r.costUsd, 0) };
+  report.total.perMessageUsd = report.total.costUsd / report.total.calls;
   report.pass = report.mean.recall >= RECALL_FLOOR && report.runs.every((r) => r.wrongPerson === 0);
   const file = `../logs/eval-understand-${report.at.replace(/[:.]/g, "-")}.json`;
   writeFileSync(file, JSON.stringify(report, null, 1));
@@ -136,6 +143,7 @@ async function main() {
   }
   console.log(`mean: recall ${pct(report.mean.recall)}  precision ${pct(report.mean.precision)}  wrong-person total ${report.mean.wrongPerson}  -> ${report.pass ? "PASS" : "FAIL"} (recall >= ${pct(RECALL_FLOOR)}, wrong-person 0)`);
   console.log(`total: ${report.total.calls} calls, tokens in ${report.total.input} (cached ${report.total.cachedInput}) out ${report.total.output}, $${report.total.costUsd.toFixed(5)}`);
+  console.log(`cost per message: $${(report.total.costUsd / report.total.calls).toFixed(6)} (${Math.round(report.total.input / report.total.calls)} in / ${Math.round(report.total.output / report.total.calls)} out tokens)`);
   for (const r of report.runs) for (const f of r.failures) console.log(`\nFAILED run ${r.run} ${f.id} [${f.lang}] ${JSON.stringify(f.text)}\n${JSON.stringify(f, null, 1)}`);
   for (const r of report.runs) for (const q of r.questions.filter((x) => !x.ok)) console.log(`\nFAILED run ${r.run} ${q.id} [${q.lang}] ${JSON.stringify(q.text)}\n${JSON.stringify(q, null, 1)}`);
   console.log(`\nfull report: ${file}`);

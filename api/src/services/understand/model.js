@@ -4,7 +4,8 @@
 import OpenAI from "openai";
 import { groqChatUrl, recordModelError, recordModelOk } from "../modelStatus.js";
 
-export const OPENAI_MODEL = "gpt-4o-mini";
+// Config switch (no prompt or call change): DIRA_UNDERSTAND_MODEL picks the OpenAI model; default gpt-4o-mini.
+export const OPENAI_MODEL = (process.env.DIRA_UNDERSTAND_MODEL || "").trim() || "gpt-4o-mini";
 export const GROQ_MODEL = "qwen/qwen3.8-27b";
 const TIMEOUT_MS = 15000;
 
