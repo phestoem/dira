@@ -23,14 +23,19 @@ Only these facts count, about a person:
 - born_in: a birthplace: "place".
 - lives_in: where the person lives now: "place".
 Anything else (money, events, feelings, other facts) is not part of this: leave it out. If nothing fits, use "other".
+These facts count for anyone: people in the People list, the owner, and named people who are not in the list.
 Each fact needs a subject:
-- {"ref":"p1"}: a person from the People list, only when the message names them (name or alias);
+- {"ref":"p1"}: a person from the People list, when the message names them (name or alias);
 - {"self":true}: the owner (I, my, me; Swahili mimi, nilizaliwa, naishi);
-- {"kin":"sister"}: when only a family word identifies the person (sister, brother, mother, father, daughter, son, wife, husband, sibling, child, parent, spouse; Swahili dada, kaka, mama, baba, binti, mtoto, mke, mume). Use the English word.
-- {"newName":"Oda"}: a named person not in the list.
-"evidence": the exact words from the message that state this fact, copied character for character, including the person's name or family word.
+- {"kin":"sister"}: when only a family word identifies the person (sister, brother, mother, father, daughter, son, wife, husband, sibling, child, parent, spouse; Swahili dada, kaka, mama, baba, binti, mtoto, mke, mume). Use the English word. When the message gives a family word and a name of someone in the list, use "ref".
+- {"newName":"Oda"}: a named person who is not in the list ("my friend Oda", "my colleague Oda").
+Every fact needs "evidence": one unbroken piece of the message copied exactly, character for character: no "...", no changed or added words. It must contain the words that state the fact and the person's name, family word or "I". If the sentence refers to the person as "she", "he" or "they", start the evidence earlier so it includes the name.
 The message may be in English or Swahili. Never guess a person, a date part or a place that the message does not state.
-Statement: {"kind":"statement","facts":[{"predicate":"born_in","subject":{"ref":"p1"},"place":"Bergen","evidence":"..."}]}
+Example message: "Astrid was born on 3 March 1985 in Bergen, and my friend Oda lives in Tromsø."
+{"kind":"statement","facts":[
+ {"predicate":"born_on","subject":{"ref":"p1"},"date":{"year":1985,"month":3,"day":3,"approximate":false},"evidence":"Astrid was born on 3 March 1985"},
+ {"predicate":"born_in","subject":{"ref":"p1"},"place":"Bergen","evidence":"Astrid was born on 3 March 1985 in Bergen"},
+ {"predicate":"lives_in","subject":{"newName":"Oda"},"place":"Tromsø","evidence":"my friend Oda lives in Tromsø"}]}
 Question about one of these facts: {"kind":"question","question":{"predicate":"born_on","subject":{"ref":"p1"}}}
 Otherwise: {"kind":"other"}`;
 
@@ -136,7 +141,13 @@ function bindSubject(subject = {}, evidence, people) {
   }
   if (subject.kin) {
     const kin = fold(subject.kin);
-    if (!KIN_WORDS[kin]?.some((w) => hasWord(evidence, w))) return { reason: "kin word not in the evidence" };
+    if (!KIN_WORDS[kin]?.some((w) => hasWord(evidence, w))) {
+      // The family word may sit just outside the evidence ("Kaka yangu | Amani alizaliwa ..."): accept only when the
+      // evidence names exactly one person and that person has this kin, so name and kin agree on one person.
+      const named = others.filter((p) => formsOf(p).some((f) => hasWord(evidence, f)));
+      if (named.length === 1 && named[0].kin.includes(kin) && formsOf(named[0]).some((f) => hasWord(evidence, f) && owners(f).length === 1)) return { person: named[0], kin };
+      return { reason: "kin word not in the evidence" };
+    }
     const matches = others.filter((p) => p.kin.includes(kin)).sort(byName);
     if (matches.length === 1) return { person: matches[0], kin };
     if (!matches.length) return { clarify: { text: `I don't have your ${kin} recorded. What is their name?`, options: [] }, kin };
@@ -161,7 +172,9 @@ function guardFact(item, text, people) {
   if (bound.reason || bound.clarify) return bound;
   let value;
   if (item.predicate === "born_on") {
-    const date = checkDate(item.date, evidence);
+    // Read a date given flat on the fact the same as a nested one (format only; the parts are still checked).
+    const given = item.date && typeof item.date === "object" ? item.date : { year: item.year, month: item.month, day: item.day, approximate: item.approximate };
+    const date = checkDate(given, evidence);
     if (date.reason) return date;
     value = date.value;
   } else {

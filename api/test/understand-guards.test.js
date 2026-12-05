@@ -114,10 +114,29 @@ test("kin words: one match is pinned, none or several ask; the kin word must be 
     fact("lives_in", { kin: "sister" }, { place: "Bergen", evidence: "My sister lives in Bergen" }),
   ] }, { people: [...CONTEXT.people, person("p3", "id-kari", "Kari Solberg", { kind: "sister", kin: ["sister"] })] });
   assert.equal(two.clarify[0].text, "Which sister do you mean: Astrid Solberg or Kari Solberg?");
+  // No family word in the evidence, and the person it names is not a brother: dropped.
   const unstated = await run("Astrid lives in Bergen.", { kind: "statement", facts: [
-    fact("lives_in", { kin: "sister" }, { place: "Bergen", evidence: "Astrid lives in Bergen" }),
+    fact("lives_in", { kin: "brother" }, { place: "Bergen", evidence: "Astrid lives in Bergen" }),
   ] });
   assert.deepEqual(unstated.dropped.map((d) => d.reason), ["kin word not in the evidence"]);
+});
+
+test("a kin subject whose evidence names exactly one person with that kin is pinned; another person is not", async () => {
+  const named = await run("Kaka yangu Amani alizaliwa Mwanza.", { kind: "statement", facts: [
+    fact("born_in", { kin: "brother" }, { place: "Mwanza", evidence: "Amani alizaliwa Mwanza" }),
+  ] });
+  assert.deepEqual(named.proposals.map((p) => p.subject), [{ entityId: "id-amani" }]);
+  const other = await run("Astrid alizaliwa Mwanza.", { kind: "statement", facts: [
+    fact("born_in", { kin: "brother" }, { place: "Mwanza", evidence: "Astrid alizaliwa Mwanza" }),
+  ] });
+  assert.deepEqual(other.dropped.map((d) => d.reason), ["kin word not in the evidence"]);
+});
+
+test("a date given flat on the fact (year/month/day beside the predicate) is read the same", async () => {
+  const out = await run("Astrid was born on 3 March 1985.", { kind: "statement", facts: [
+    fact("born_on", { ref: "p1" }, { year: 1985, month: 3, day: 3, approximate: false, evidence: "Astrid was born on 3 March 1985" }),
+  ] });
+  assert.deepEqual(out.proposals.map((p) => p.value), [{ date: "1985-03-03", precision: "day", approximate: false }]);
 });
 
 test("the owner as subject needs a first-person word in the evidence", async () => {
