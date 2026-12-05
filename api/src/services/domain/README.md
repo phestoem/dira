@@ -7,5 +7,6 @@ Adapters in `shape.js` present the settled vocabulary from `CONTEXT.md`:
 - **event** — truth + lifecycle axes and visibility (`presentEvent`; legacy `archived` → visibility `archived`, lifecycle unset; legacy `active` → lifecycle unset until 01b sets it)
 - **fact** — `presentFact`
 - **link** — truth status (`presentLink`; maps legacy `suggested` → `proposed`)
+- **entity attributes as facts** — `entityAttributeFacts`: a confirmed entity's birth date, death date and kind read as confirmed facts citing the entity (decision for ticket 02, until cutover); proposed/rejected/merged/archived entities yield none
 
 Existing Home/advisor paths are unchanged. Ticket **01b** migrates prod data; later tickets write through this contract.

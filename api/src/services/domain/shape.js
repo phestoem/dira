@@ -151,6 +151,40 @@ export function presentFact(row) {
   };
 }
 
+/**
+ * Decision (owner, 2026-12-05, ticket 02): a confirmed entity's own attributes are confirmed facts until cutover.
+ * Birth/death dates (stored as whole days) and kind read as facts citing the entity (no source row behind them).
+ * Entities created as proposals (attributes.truthStatus proposed/rejected), merged or archived yield nothing.
+ * @param {object} row Entity row
+ */
+export function entityAttributeFacts(row) {
+  if (!row || typeof row !== "object") throw new Error("entity row required");
+  const truth = pickTruth(row.attributes?.truthStatus);
+  if ((truth && truth !== TRUTH.confirmed) || row.mergedIntoId || row.status === "archived" || row.status === "merged") return [];
+  const citesEntity = { id: row.id, name: row.name || "" };
+  const fact = (predicate, value) => ({
+    kind: "fact",
+    id: `entity:${row.id}:${predicate}`,
+    predicate,
+    subjectKind: "entity",
+    subjectId: row.id,
+    objectKind: null,
+    objectId: null,
+    value,
+    truthStatus: TRUTH.confirmed,
+    supersededById: null,
+    evidenceText: null,
+    sourceIds: [],
+    citesEntity,
+  });
+  const day = (date) => ({ date: new Date(date).toISOString().slice(0, 10), precision: "day", approximate: false });
+  return [
+    row.birthDate ? fact("born_on", day(row.birthDate)) : null,
+    row.deathDate ? fact("died_on", day(row.deathDate)) : null,
+    row.kind ? fact("kind", { kind: row.kind }) : null,
+  ].filter(Boolean);
+}
+
 function presentHappenedAt(row) {
   const value = row.occurredAt || row.happenedAt || null;
   const precision = row.datePrecision || (value ? "day" : null);

@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-05 22:20 (Europe/Helsinki)
+Last updated: 2026-12-05 23:10 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -9,7 +9,11 @@ its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One 
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. 01b applied on prod and dev.
+- Ticket 02 (first tracer) on branch `domain/02-tracer` (from personal; dev only; nothing merges to main before
+  January). Plan and decisions in docs/tickets/domain-rebuild/issues/02-first-tracer-typed-statement.md. Done: the
+  confirmation boundary (src/services/confirm/proposals.js, test/understand-confirm.test.js) and the entity-attribute
+  adapter (shape.js entityAttributeFacts). Next: answer/operations tests (incl. entity attributes), then understand
+  + guards, flag DIRA_UNDERSTAND_V2, Home glue, end-to-end test, eval cell.
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
@@ -976,6 +980,10 @@ For comparison, `fix/people-answers` today: fixture 10/13 (children
 missing after the introduction), the same without its last change.
 
 ## Decisions made and why
+- 2026-12-05 (Phesto), ticket 02: branch domain/02-tracer; unticked -> rejected; proposals written at intake;
+  minimal lookup plan in 02 (full plan eval in 04); class = birth date / birthplace / residence. Changed from my
+  proposal: operations read confirmed entity attributes (birth/death date, kind, links) as confirmed facts via the
+  01a adapters, citing the entity; fall through to the old path only when neither facts nor attributes answer.
 - 2026-12-05 (Phesto), 01b prod flagged items: `1992f6c3` lifecycle done; `6fd27d43` archived (duplicate list);
   `6e79aac3`, `5ed32aba` stay archived; all four typed, so truth confirmed. Project entity `5c53825b` unchanged. No
   proposed electrical progress fact. Prod plan r2 (logs/01b-plan-prod-20261205-r2.json, from the same read-only

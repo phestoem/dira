@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  entityAttributeFacts,
   presentEntity,
   presentEvent,
   presentFact,
@@ -133,4 +134,28 @@ test("presentFact requires truth status and source citations", () => {
   assert.equal(fact.truthStatus, TRUTH.proposed);
   assert.deepEqual(fact.sourceIds, ["s1"]);
   assert.equal(fact.evidenceText, "I own the plot");
+});
+
+test("a confirmed entity's dates and kind read as confirmed facts citing the entity", () => {
+  const facts = entityAttributeFacts({
+    id: "p1", name: "Astrid", entityType: "person", kind: "sister", status: "active",
+    birthDate: new Date("1985-03-03T00:00:00.000Z"), deathDate: null, attributes: {},
+  });
+  assert.deepEqual(facts.map((fact) => [fact.id, fact.predicate, fact.truthStatus]), [
+    ["entity:p1:born_on", "born_on", "confirmed"],
+    ["entity:p1:kind", "kind", "confirmed"],
+  ]);
+  assert.deepEqual(facts[0].value, { date: "1985-03-03", precision: "day", approximate: false });
+  assert.deepEqual(facts[0].citesEntity, { id: "p1", name: "Astrid" });
+  assert.deepEqual(facts[0].sourceIds, []);
+  assert.deepEqual(facts[1].value, { kind: "sister" });
+});
+
+test("a proposed, rejected, merged or archived entity yields no confirmed facts", () => {
+  const base = { id: "p2", name: "Oda", entityType: "person", birthDate: new Date("1990-01-01T00:00:00.000Z"), status: "active", attributes: {} };
+  assert.deepEqual(entityAttributeFacts({ ...base, attributes: { truthStatus: "proposed" } }), []);
+  assert.deepEqual(entityAttributeFacts({ ...base, attributes: { truthStatus: "rejected" } }), []);
+  assert.deepEqual(entityAttributeFacts({ ...base, mergedIntoId: "p1" }), []);
+  assert.deepEqual(entityAttributeFacts({ ...base, status: "archived" }), []);
+  assert.equal(entityAttributeFacts({ ...base, attributes: { truthStatus: "confirmed" } }).length, 1);
 });
