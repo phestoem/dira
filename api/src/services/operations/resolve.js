@@ -12,7 +12,8 @@ const LINKED = {
   parent: [["parent_of", "in"], ["child_of", "out"]],
 };
 // Specific kin words carry gender, which lives in the entity's confirmed kind.
-const KINDS = new Set(["sister", "brother", "mother", "father", "daughter", "son", "wife", "husband"]);
+export const KINDS = new Set(["sister", "brother", "mother", "father", "daughter", "son", "wife", "husband"]);
+export const GENERIC_KIN = Object.keys(LINKED);
 
 const fold = (text) => String(text || "").trim().toLocaleLowerCase();
 
@@ -23,12 +24,13 @@ async function confirmedPeople(userId) {
 
 /**
  * @param {string} userId
- * @param {{ name?: string, self?: boolean, kin?: string }} subject
+ * @param {{ id?: string, name?: string, self?: boolean, kin?: string }} subject
  * @returns {Promise<{ people: Array<{ id: string, name: string, isSelf: boolean }>, label: string }>}
  */
 export async function resolveSubjects(userId, subject = {}) {
   const people = await confirmedPeople(userId);
   const pick = (rows) => rows.map((row) => ({ id: row.id, name: row.name, isSelf: Boolean(row.isSelf) })).sort((a, b) => a.name.localeCompare(b.name));
+  if (subject.id) return { people: pick(people.filter((row) => row.id === subject.id)), label: "" };
   if (subject.self) return { people: pick(people.filter((row) => row.isSelf)), label: "you" };
   if (subject.kin) {
     const kin = fold(subject.kin);

@@ -169,6 +169,17 @@ test("kin words resolve through confirmed kind and links; two matches ask", asyn
   });
 });
 
+test("a plan may name its subject by entity id (pinned by the understand guards); only a confirmed person counts", async () => {
+  await withGraph(async ({ user, astrid, source, fact }) => {
+    const s = await source("statement");
+    await fact(astrid.id, "born_in", { place: "Bergen" }, "confirmed", [s.id]);
+    assert.equal((await ask(user.id, { id: astrid.id }, "born_in")).text, "Astrid Solberg was born in Bergen. Source: your message of 5 December 2026.");
+    const proposed = await prisma.entity.create({ data: { userId: user.id, entityType: "person", name: "Sigrid", attributes: { truthStatus: "proposed" } } });
+    assert.equal((await ask(user.id, { id: proposed.id }, "born_in")).reason, "subject not found");
+    assert.equal((await ask(user.id, { id: "not-an-id" }, "born_in")).reason, "subject not found");
+  });
+});
+
 test("a proposed, merged or archived person is never a subject", async () => {
   await withGraph(async ({ user, source, fact }) => {
     const s = await source("statement");
