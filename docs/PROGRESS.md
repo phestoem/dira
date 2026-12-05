@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-05 21:50 (Europe/Helsinki)
+Last updated: 2026-12-05 22:20 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -9,16 +9,26 @@ its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One 
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. Deployed to prod (main 8b0e4f2 on prod, migration 20261205180000 applied). 01b prod apply waits
-  for Phesto's yes on the final plan logs/01b-plan-prod-20261205-final.json (read-only dump taken after the deploy:
-  private/01b/prod-dump2.sql -> prod-dump-post-deploy.json). The apply still needs a prod mode in apply.mjs (container
-  psql route, prod .env not read) and a fresh backup right before it.
+- Nothing running. 01b applied on prod and dev.
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
   needs a read-only prod mode added under ADR 0014.
 
 ## Done (with commit hashes)
+- 2026-12-05 22:0x-22:1x: 01b applied on PROD (Phesto's yes). Plan logs/01b-plan-prod-20261205-final.json,
+  sha256 31caba2c34507e030b15873f38cc02af073c458d0d6f620a084b028ac280612a (checked before writing; the rendered plan
+  matched the reported list line for line). Fresh backup first:
+  /opt/qusaz/backups/dira/pre-01b-apply/dira_20261205_200400.dump (sha256 ef7b65ef...) + uploads tar (0 files).
+  Rehearsed on a restore of that backup in dira_restore_test (VERIFY OK; a second run aborts on drift; dropped).
+  Apply: SQL generated from the plan (private/01b/gen-prod-sql.mjs, refuses any other plan hash), run with psql in
+  the postgres container (prod .env not read), ONE serializable transaction, every update matched by id + userId +
+  current value and required to hit exactly 1 row: 64 events (109 fields), 4 person kinds, created 2 sources,
+  2 entities, 2 suggested links, 8 proposed facts. Read-only verify (private/01b/verify-prod.mjs) OK: every planned
+  value in place, nothing outside the plan changed vs a dump taken just before, counts add up. Prod events now:
+  truth confirmed 64; lifecycle done 25, in_progress 2, planned 5, unset 32; archived 21. /health ok. Prod golden
+  readonly 29/29, no rows changed; fixture golden 29/29 + gates (logs/01b-apply-prod-20261205.log,
+  logs/golden-prod-01b-apply-20261205.log, logs/golden-01b-apply-fixture-20261205.log).
 - 2026-12-05 21:3x-21:4x: prod deploy after Phesto merged personal into main (eb231f2). Backup first:
   dira_20261205_193442.dump (sha256 9010d157...) + uploads_20261205_193442.tar (prod uploads folder is empty, 0 files),
   copied out of the rotation to /opt/qusaz/backups/dira/pre-01b-deploy/ (nuc/r2 not configured: skipped). deploy.sh:
@@ -928,6 +938,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-05 22:15, after the 01b prod apply: prod golden readonly 29/29, no rows changed; fixture 29/29 + gates.
 2026-12-05 21:40, after the prod deploy: prod golden readonly 29/29, no rows changed; /health ok.
 2026-12-05 17:20, after 01b round 4: npm test 128/128; fixture golden 29/29 + gates; live readonly dira_dev 29/29,
 no rows changed.
@@ -1041,7 +1052,6 @@ Checked 2026-11-18 (read-only, earlier):
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
   kept the other option text, check it.
-- 01b prod: deployed; final plan read-only, 0 flagged. Apply on Phesto's yes (backup, one transaction, verify, golden).
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?

@@ -4,8 +4,7 @@
 
 **Blocked by:** 01a
 
-**Status:** applied on dev (2026-12-05); prod dry run done read-only (2026-12-05), apply waits for merge + deploy
-(migration), a fresh read-only dry run, backup and Phesto's yes.
+**Status:** done: applied on dev and prod (2026-12-05).
 
 ## Prod dry run (2026-12-05, read-only)
 - psql in the postgres container, session `default_transaction_read_only=on`; prod `.env` not read; no migrate, no
@@ -17,7 +16,11 @@
   0 flagged, 0 problems (logs/01b-plan-prod-20261205-r2.json).
 - Deployed 2026-12-05 (backup first; migration 20261205180000 applied; prod golden readonly 29/29). Final dry run,
   read-only after the deploy, also checks the 01a columns the apply matches on: 0 flagged, 0 problems
-  (logs/01b-plan-prod-20261205-final.json). Apply waits for Phesto's yes.
+  (logs/01b-plan-prod-20261205-final.json).
+- Applied on prod 2026-12-05 (Phesto's yes): plan sha256 checked; backup
+  /opt/qusaz/backups/dira/pre-01b-apply/dira_20261205_200400.dump; rehearsed on a restore of it; one serializable
+  transaction via psql in the container, every update matched by id + current value; read-only verify OK; prod golden
+  readonly 29/29, fixture 29/29 + gates.
 - Before apply: prod must have migration 20261205180000 (deploy), and the dry run is re-run read-only so the apply
   list matches prod at that moment (ADR 0014).
 
