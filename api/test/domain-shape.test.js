@@ -36,6 +36,27 @@ test("presentEvent maps legacy status into truth and lifecycle axes", () => {
   assert.equal(explicit.lifecycleStatus, LIFECYCLE.in_progress);
 });
 
+test("presentEvent reads archived as visibility, not as lifecycle done", () => {
+  const archived = presentEvent({ id: "e4", title: "Removed note", status: "archived" });
+  assert.equal(archived.visibility, "archived");
+  assert.equal(archived.lifecycleStatus, null);
+
+  const archivedExplicit = presentEvent({ id: "e5", title: "Removed trip", status: "archived", lifecycleStatus: "planned" });
+  assert.equal(archivedExplicit.visibility, "archived");
+  assert.equal(archivedExplicit.lifecycleStatus, LIFECYCLE.planned);
+
+  assert.equal(presentEvent({ id: "e6", title: "Kept", status: "planned" }).visibility, "normal");
+});
+
+test("presentEvent does not read legacy active as in_progress", () => {
+  const pastOneOff = presentEvent({ id: "e7", title: "Paid a bill", status: "active", occurredAt: new Date("2021-05-31") });
+  assert.equal(pastOneOff.lifecycleStatus, null);
+  assert.equal(presentEvent({ id: "e8", title: "Paused", status: "dormant" }).lifecycleStatus, null);
+
+  const migrated = presentEvent({ id: "e9", title: "Building", status: "active", lifecycleStatus: "in_progress" });
+  assert.equal(migrated.lifecycleStatus, LIFECYCLE.in_progress);
+});
+
 test("presentLink maps suggested to proposed and keeps superseded", () => {
   assert.equal(
     presentLink({ id: "r1", status: "suggested", type: "sibling_of", fromKind: "entity", fromId: "a", toKind: "entity", toId: "b" }).truthStatus,

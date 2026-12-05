@@ -1,16 +1,30 @@
 # personal — progress
 
-Last updated: 2026-12-05 15:58 (Europe/Helsinki)
+Last updated: 2026-12-05 16:15 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
-(2026-12-05); next ticket is Phesto's choice. Then 01b migrate (prod ADR), 02 first tracer. One item per
+(2026-12-05). **01b** started on dev, dry run only (Phesto, 2026-12-05): adapters fixed, dry-run list shown to
+Phesto, nothing written; waits on his answers for the flagged events. Prod not touched. Then 02 first tracer. One item per
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. 01a done on dev (see Done); waiting for Phesto to choose the next ticket.
+- Nothing running. 01b dry run on dira_dev done (see Done); waiting for Phesto to settle the 13 flagged events
+  and say yes before any apply. List (personal data, gitignored): logs/01b-dryrun-dev-20261205.json; the
+  generator and the read-only dump script are outside the repo (personal data in the per-event decisions).
 
 ## Done (with commit hashes)
+- 2026-12-05 16:1x: 01b step 1+2 on dev, dry run only. Adapter fix (this commit): legacy `archived` reads as
+  visibility `archived` with lifecycle unset (was lifecycle `done`); legacy `active`/`dormant` read as lifecycle
+  unset (was `in_progress`), because `active` mixes past one-offs and ongoing work; planned/completed/cancelled
+  still map. Only the tests call presentEvent from shape.js, so no running path changes. npm test 126/126; golden
+  fixture 27/27 + reset and upload-keep gates; live readonly 27/27, no rows changed
+  (logs/npmtest-01b-adapters-20261205-1605.log, logs/golden-01b-adapters-{fixture,live}-20261205-1605.log).
+  Dry run read dira_dev in a READ ONLY transaction, wrote nothing; a second read after golden matched it.
+  Result: events 60: truth confirmed 60, proposed 0 (every event has a confirming act: confirm card for typed
+  text and uploads, a clicked save chip, the email saved from the queue panel rather than auto-saved, the 2
+  planned from the approved 2026-11-21 one-off). Lifecycle: archived 17 → unset; planned 2 kept; active 41 →
+  done 26, in_progress 2, flagged 13. Links 19 kept (confirmed 17, rejected 2), 0 changes.
 - 2026-12-05 15:4x: 01a Stage 0.5 expand finished on dev (ab3c834 from the laptop, pulled). DATABASE_URL names
   dira_dev (name only checked). Migration 20261205180000_domain_shape_expand reviewed as additive, dira_dev dumped
   first (/opt/qusaz/backups/dira_dev/dira_dev_pre_domain_expand_20261205_154649.dump), then migrate deploy (only
@@ -872,6 +886,8 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-05 16:05, `personal` + 01b adapter fix: npm test 126/126 (concurrency 2); fixture golden 27/27 + reset
+and upload-keep gates; live readonly dira_dev 27/27, no rows changed.
 Prod 2026-11-22 19:29, after Phesto applied connection_limit=5 +
 max_idle_connection_lifetime=300: readonly golden 27/27, no rows changed;
 prod API at most 5 connections over 315 one-second samples. Postgres total
@@ -968,8 +984,9 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
-- 01b mapping (from the 01a counts): the adapters read all 60 legacy events as `confirmed`, the 17 `archived` as
-  lifecycle `done`, and the 41 `active` (past one-off events too) as `in_progress`. Decide the real mapping in 01b?
+- 01b dry run (2026-12-05): 13 flagged events need a lifecycle from Phesto (relationship/profile notes → unset?,
+  4 future trips/renovation → planned?, a payment plan, a bill with a balance, an undated cost list). Then a yes
+  for the dev apply; prod gets its own read-only dry run under ADR 0014.
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?

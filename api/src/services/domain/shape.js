@@ -27,6 +27,8 @@ const LIFECYCLE_SET = new Set(Object.values(LIFECYCLE));
 export function presentEvent(row) {
   if (!row || typeof row !== "object") throw new Error("event row required");
   const truthStatus = pickTruth(row.truthStatus) || legacyEventTruth(row.status);
+  // Archived is visibility (hidden from lists), not a lifecycle step: an archived event has no lifecycle unless one was set.
+  const visibility = String(row.status || "").trim().toLowerCase() === "archived" ? "archived" : "normal";
   const lifecycleStatus = pickLifecycle(row.lifecycleStatus) || legacyEventLifecycle(row.status);
   return {
     kind: "event",
@@ -34,6 +36,7 @@ export function presentEvent(row) {
     title: row.title || "",
     truthStatus,
     lifecycleStatus,
+    visibility,
     happenedAt: presentHappenedAt(row),
     sourceIds: asIdList(row.sourceIds),
     evidenceText: textOrNull(row.evidenceText),
@@ -175,13 +178,14 @@ function legacyEventTruth(status) {
   return TRUTH.confirmed;
 }
 
+// Only explicit legacy statuses map to a lifecycle. Legacy "active" covers both past one-off happenings and ongoing
+// work, and "archived" is visibility, so both read as unset (null) until 01b writes lifecycleStatus per event.
 function legacyEventLifecycle(status) {
   const text = String(status || "").trim().toLowerCase();
   if (text === "planned") return LIFECYCLE.planned;
   if (text === "completed" || text === "done") return LIFECYCLE.done;
   if (text === "cancelled" || text === "canceled") return LIFECYCLE.cancelled;
-  if (text === "archived") return LIFECYCLE.done;
-  return LIFECYCLE.in_progress;
+  return null;
 }
 
 function legacyLinkTruth(status) {
