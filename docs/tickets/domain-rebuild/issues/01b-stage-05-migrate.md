@@ -4,7 +4,16 @@
 
 **Blocked by:** 01a
 
-**Status:** applied on dev (2026-12-05); prod not started (needs its own read-only dry run, backup and yes).
+**Status:** applied on dev (2026-12-05); prod dry run done read-only (2026-12-05), apply waits for merge + deploy
+(migration), a fresh read-only dry run, backup and Phesto's yes.
+
+## Prod dry run (2026-12-05, read-only)
+- psql in the postgres container, session `default_transaction_read_only=on`; prod `.env` not read; no migrate, no
+  deploy. Plan: logs/01b-plan-prod-20261205.json (gitignored); scripts private/01b/prod-dump.sql, plan-prod.mjs.
+- 60 of 64 prod events match the dev copy exactly in the compared fields; same rules as dev round 4 give the same
+  counts as dev. Flagged: 4 events created on prod on 2026-12-04 and 1 project entity from the 22 Nov one-off.
+- Before apply: prod must have migration 20261205180000 (deploy), and the dry run is re-run read-only so the apply
+  list matches prod at that moment (ADR 0014).
 
 ## Dev result (2026-12-05)
 - Plan from a READ ONLY dump, reviewed by Phesto in three rounds; scripts in `private/01b/` (gitignored, personal

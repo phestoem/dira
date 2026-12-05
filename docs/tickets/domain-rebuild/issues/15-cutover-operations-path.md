@@ -18,5 +18,8 @@
   - 9 people/name notes, archived in 01b and restored the same day because people answers still read event text:
     `ae19f5e8…`, `078aad47…`, `89d8fe8d…`, `d199a7d4…`, `0b6c6284…`, `dc60f63a…`, `3e6e11ae…`, `e9a629c2…`,
     `4333ec32…`. Their `sourceIds` already cite their input rows; their missing facts exist as proposed facts/links.
+- [ ] Remove the stop-gap `familyStatement.isCountStatement` and its router override (intentRouter: a count of
+  relatives with no names is forced to a statement) once statements go through the question→plan path; keep its
+  golden case (four-sisters-statement). Added 2026-12-05 in 01b.
 - [ ] People answers stop reading event text for kinship/gender (`peopleGrounding.kindOf` falls back to event
   records): seen in 01b on dev, where archiving a duplicate event dropped a child's "daughter" label.

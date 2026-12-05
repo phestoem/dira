@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-05 17:30 (Europe/Helsinki)
+Last updated: 2026-12-05 17:50 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -9,14 +9,26 @@ its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One 
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. 01b done on dira_dev (rounds 1-4), pushed; prod run waits for Phesto after he has seen the
-  results.
+- Nothing running. 01b prod dry run done READ ONLY (2026-12-05 17:4x, Phesto asked): no writes, no migrate, no
+  deploy. Apply waits for Phesto's merge + deploy (brings migration 20261205180000_domain_shape_expand to prod),
+  then a fresh read-only re-run of the dry run, backup, and his yes. Prod plan (personal data, gitignored, 600):
+  logs/01b-plan-prod-20261205.json, from private/01b/prod-dump.sql (psql in the postgres container with
+  default_transaction_read_only=on; the prod .env is not read) and private/01b/plan-prod.mjs.
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
   needs a read-only prod mode added under ADR 0014.
 
 ## Done (with commit hashes)
+- 2026-12-05 17:4x: 01b prod dry run, read-only. Prod: 64 events, 81 input rows, 17 entities, 19 links; last
+  migration 20261119230000 (no 01a columns yet). All 60 events of the dev plan exist on prod with the same legacy
+  values (title, status, dates, type); 9 of them carry later prod-only edits from the 21-22 Nov one-offs in fields
+  the plan does not touch. Same rules as dev round 4: truth confirmed 60; lifecycle done 24, planned 5,
+  in_progress 2; 1 archived (duplicate); 9 notes cite their input rows; 1 date fix; 4 person kinds; create 2
+  sources, 2 entities (proposed), 2 suggested links, 8 proposed facts; every reference exists on prod. Flagged for
+  Phesto: 4 events new since the dev copy (2026-12-04: `1992f6c3`, `6e79aac3`, `5ed32aba`, `6fd27d43`) and 1 project
+  entity (`5c53825b`, from the 22 Nov one-off). Golden seed: a child's birth date corrected to the record (Phesto); fixture 29/29 + gates, live readonly 29/29, no
+  rows changed (logs/golden-seed-prisha-fixture-20261205-1735.log, logs/golden-seed-prisha-live-20261205-1755.log).
 - 2026-12-05 17:0x-17:2x: 01b round 4 on dira_dev (Phesto). 9 people/name notes restored as events (lifecycle
   unset; ticket 15 makes them source-only at cutover); person kinds set as his manual edits (one manual_edit source);
   backup /opt/qusaz/backups/dira_dev/dira_dev_pre_01b_round4_20261205_170752.dump; one transaction, 13 changes.
@@ -940,6 +952,8 @@ For comparison, `fix/people-answers` today: fixture 10/13 (children
 missing after the introduction), the same without its last change.
 
 ## Decisions made and why
+- 2026-12-05 (Phesto): plural kinship statements ("X and Y are my daughters") are left for tickets 02/04, no
+  parser fix now. The person record's birth date is right; the golden seed follows it.
 - 2026-11-19 (Phesto): git history keeps the older PROGRESS.md versions
   that named family members and places; not rewritten (main is what prod
   pulls). New entries stay neutral.
@@ -1010,9 +1024,8 @@ Checked 2026-11-18 (read-only, earlier):
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
   kept the other option text, check it.
-- 01b: "X and Y are my daughters" (plural) does not set person kinds; only "X is my daughter" does. Fix?
-- 01b: a child's birth date on the person record (30 Jun) differs from the date in the golden seed (20 Jun). Which is
-  right?
+- 01b prod: decide the 4 flagged events and the flagged project entity (see the 01b ticket), then merge + deploy,
+  then the apply turn (fresh read-only dry run, backup, yes).
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?
