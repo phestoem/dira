@@ -18,6 +18,8 @@
   the current branch is the working branch, never main.
 - One item per commit; run the family golden test
   (npm run golden, fixture mode) before each commit.
+- Commit or stash before any mutation test or
+  git checkout restore; never mutate uncommitted files.
 - Before saying something is fixed, prove it with
   npm run golden (fixture mode) and a live readonly
   run against dira_dev.
