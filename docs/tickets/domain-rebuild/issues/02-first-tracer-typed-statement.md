@@ -4,7 +4,28 @@
 
 **Blocked by:** 01a
 
-**Status:** draft — pending January review
+**Status:** in progress on branch `domain/02-tracer` (dev only; nothing merges to main before January).
+
+## Plan (agreed with Phesto, 2026-12-05)
+- Statement class: a person's birth date, birthplace, residence (`born_on`, `born_in`, `lives_in`), English and Swahili.
+- Flag `DIRA_UNDERSTAND_V2`, default off; with it off none of the new code runs. Old paths untouched.
+- Every message the new path sees is stored as a `Source`. Understand (one model call, compact confirmed context)
+  returns proposals; code guards drop anything without exact evidence, with an invented day, or with a subject it
+  cannot resolve to exactly one person (ask instead: zero wrong-person).
+- Proposals are written at intake as `proposed` facts citing the source (decision 4). A new person stays a mention
+  on the fact until confirmed; no entity exists before that.
+- One card per source. Ticked -> confirmed; unticked -> rejected (decision 3); dismiss -> all rejected, source kept.
+  Identical confirmed value -> not proposed ("already recorded"); different confirmed value -> stays proposed as a
+  conflict, nothing superseded (ticket 13).
+- Questions in the class: a minimal `lookup` plan from the same understand call (decision 5; full plan eval in 04).
+  Operations read confirmed facts **and confirmed entity attributes (birth date, death date, kind, links) via the
+  01a adapters, citing the entity as source** (decision 2, changed by Phesto). Fall through to the old path only
+  when neither answers. Wording from code templates; no model on the answer path.
+- Tests: confirmation and answer exact TDD (incl. an entity-attribute answer); one end-to-end exact test; guards;
+  eval cell (recall >= 85%, zero wrong-person, precision reported; mean of 3 runs; incl. a Swahili statement).
+- Out of scope: review queue (03), full question plan (04), count/sum (05), relative dates (06), close-name merge
+  (07), documents/email (08), synthetic suite (09), shadow (10), discovery (11), supersede actions (13), cutover
+  (15), events, money, Swahili answer wording, prod.
 
 - [ ] Typed statement yields proposals only (never silent confirmed truth)
 - [ ] One card per source; confirm writes confirmed fact with source citation
