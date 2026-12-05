@@ -279,7 +279,7 @@ const STEP_WORDS = {
 };
 const STEP = Object.keys(STEP_WORDS).sort((a, b) => b.length - a.length).join("|");
 const POSSESSIVE = "(?:['’]s|s['’]|['’])";
-// "my sister Jeni's husband": a name right after a step narrows it to that person.
+// "my sister Kari's husband": a name right after a step narrows it to that person.
 const LINK = `(?:${STEP})(?:\\s+[\\p{Lu}][\\p{L}'’-]+?)?${POSSESSIVE}`;
 const CHAIN_FORWARD = new RegExp(`\\bmy\\s+((?:${LINK}\\s+)+)(${STEP})\\b`, "iu");
 const CHAIN_HAVE = new RegExp(`\\b(${STEP})\\s+(?:do|does|did)\\s+my\\s+((?:${LINK}\\s+)*(?:${STEP})(?:\\s+[\\p{Lu}][\\p{L}'’-]+)?)\\s+have\\b`, "iu");

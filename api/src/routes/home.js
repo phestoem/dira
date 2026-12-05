@@ -701,7 +701,7 @@ async function runRelationshipAdd(userId, routing, payload) {
       return runIntakeText(userId, { ...routing, intent: "intake_text", interpretation: "Save this as a note." }, payload);
     }
   }
-  // "My sisters' birthdays: Jeni was born on 4 December 1980 …" names no new connection but records dates.
+  // "My sisters' birthdays: Kari was born on 4 December 1980 …" names no new connection but records dates.
   if (!triples.length && /\b\d{4}\b/.test(payload.message)) {
     return runIntakeText(userId, { ...routing, intent: "intake_text", interpretation: "Save this as something that happened." }, payload);
   }
