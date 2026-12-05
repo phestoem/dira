@@ -135,5 +135,5 @@ Shared contract: Stage 0.5 entity / relation / fact(+event) model with evidence 
 ## Further Notes
 
 - Effort and staging remain as in `docs/GENERALITY_AUDIT.md` (Stage 0 → 0.5 → 1 understand shadow → 2 operations → 3 discovery → 4 cutover), with family/prod golden at every stage and shadow-run capped. First tracer slice lands as soon as Stage 0.5 + minimal understand/confirm/operations exist.
-- When `/to-tickets` runs, tickets should be vertical tracer bullets that respect the two seams and the confirmation boundary, with Stage 0.5 unblocking both; the typed-statement tracer is ticket 01.
+- Tickets live under `docs/tickets/domain-rebuild/issues/` (01a–16). All are **draft — pending January review**, not ready-for-agent. Typed-statement tracer is ticket 02; Stage 0.5 is 01a expand (dev) then 01b migrate (prod ADR procedure).
 - Vocabulary: use `CONTEXT.md` terms only — source, entity, event, fact, link, vision, project, place, suggestion, confirmation; never “record” as a domain noun. Citations are **sources** (`cite_sources`).
