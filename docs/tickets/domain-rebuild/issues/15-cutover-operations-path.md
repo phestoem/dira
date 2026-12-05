@@ -23,3 +23,6 @@
   golden case (four-sisters-statement). Added 2026-12-05 in 01b.
 - [ ] People answers stop reading event text for kinship/gender (`peopleGrounding.kindOf` falls back to event
   records): seen in 01b on dev, where archiving a duplicate event dropped a child's "daughter" label.
+- [ ] Every intake becomes a `Source` (ADR 0006), whatever path handles it. This undoes ticket 02's stop-gap, where
+  a `Source` is written only when the new path takes a statement (card, "already recorded" note, or question back)
+  and messages handed to the old path are stored only as before (Phesto, 2026-12-06).
