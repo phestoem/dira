@@ -1,20 +1,23 @@
 # personal — progress
 
-Last updated: 2026-12-05 (Europe/Helsinki)
+Last updated: 2026-12-05 15:58 (Europe/Helsinki)
 
 ## Current goal
-Domain rebuild tickets (`docs/tickets/domain-rebuild/`). Frontier: **01a** Stage 0.5 expand
-(shape + dual-read adapters). Then 01b migrate (prod ADR), 02 first tracer. One item per
+Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
+(2026-12-05); next ticket is Phesto's choice. Then 01b migrate (prod ADR), 02 first tracer. One item per
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- **01a Stage 0.5 expand:** adapters + schema + migration committed on personal.
-  - Apply migration only on **dira_dev** (local `api/.env` currently names database `dira` —
-    do not migrate that). Postgres was unreachable at localhost:5432 during this session, so
-    fixture golden was not run. Next: point env at dira_dev, start API 4801, `prisma migrate
-    deploy`, `npm run golden` (fixture), then mark 01a acceptance complete.
+- Nothing running. 01a done on dev (see Done); waiting for Phesto to choose the next ticket.
 
 ## Done (with commit hashes)
+- 2026-12-05 15:4x: 01a Stage 0.5 expand finished on dev (ab3c834 from the laptop, pulled). DATABASE_URL names
+  dira_dev (name only checked). Migration 20261205180000_domain_shape_expand reviewed as additive, dira_dev dumped
+  first (/opt/qusaz/backups/dira_dev/dira_dev_pre_domain_expand_20261205_154649.dump), then migrate deploy (only
+  pending one), prisma generate, dev API restarted (process group). npm test 124/124; golden fixture 27/27 + gates;
+  live readonly 27/27, no rows changed. Adapters read every old row: sources 81 (input_queue 79 normal, diary 2
+  sealed), entities 16, events 60, facts 0, links 19, all equal to the tables, no date lost or invented. Full
+  table and logs in issues/01a. Prod not touched or migrated (01b).
 - 2026-12-04 23:1x: pushed personal (3d77a74) on Phesto's yes. Then three items, one commit each:
   - a79575e GRILLING_AGENDA.md: the real project name replaced by "a project that is also a vision". Contamination word
     list over the file: 1 hit before, 0 after; repo contamination test 1/1. (The test itself does not scan docs/.)
@@ -965,6 +968,9 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
+- 01b mapping (from the 01a counts): the adapters read all 60 legacy events as `confirmed`, the 17 `archived` as
+  lifecycle `done`, and the 41 `active` (past one-off events too) as `in_progress`. Decide the real mapping in 01b?
+- Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?
 - Contamination test scans api/src, api/test and web/ only, not docs/. Extend it to docs/?
