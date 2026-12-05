@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { prisma } from "../prisma.js";
 import { flagOn } from "./flags.js";
-import { isRelationshipStatement, namesPersonWithRole } from "./graph/familyStatement.js";
+import { isCountStatement, isRelationshipStatement, namesPersonWithRole } from "./graph/familyStatement.js";
 import { isPeopleQuestion } from "./graph/peopleGrounding.js";
 import { isVisionReview, loadVisions, progressFacts } from "./visionReview.js";
 import { isMissingConnectionsQuestion } from "./missingLinks.js";
@@ -265,6 +265,17 @@ export async function routeIntent(input, userId, attachedFile, history, lastActi
     classified.confidence = Math.max(Number(classified.confidence) || 0, 0.9);
     classified.interpretation = "Keep this as a reflection.";
     classified.alternatives = (classified.alternatives || []).filter((item) => item?.intent !== "journal");
+    classified.followUp = { action: "none", fact: "" };
+    if (classified.extractedData) classified.extractedData.isCorrecting = false;
+  }
+  // "I have four sisters": a count of relatives is something stated, to keep after confirming, never a question for
+  // the model to answer (it recounted the records and said three). The classifier went either way on it.
+  if (!fileAttached && isCountStatement(text) && classified.intent !== "intake_text") {
+    classified.alternatives = [{ intent: classified.intent, interpretation: classified.interpretation }, ...(classified.alternatives || [])]
+      .filter((item) => item?.intent && item.intent !== "intake_text").slice(0, 2);
+    classified.intent = "intake_text";
+    classified.confidence = Math.max(Number(classified.confidence) || 0, 0.9);
+    classified.interpretation = "Keep what you stated.";
     classified.followUp = { action: "none", fact: "" };
     if (classified.extractedData) classified.extractedData.isCorrecting = false;
   }

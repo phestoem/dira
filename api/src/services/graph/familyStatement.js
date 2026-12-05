@@ -17,7 +17,16 @@ export function isRelationshipStatement(text) {
   return kinship && namesPersonWithRole(value);
 }
 
-const ROLE_WORD = /\b(father|mother|mum|mom|dad|mama|baba|sisters?|brothers?|siblings?|wife|husband|fianc[ée]e?|children|kids|sons?|daughters?|uncle|aunt|cousin|nephew|niece|grand(?:father|mother|son|daughter|parents?|children)|in-laws?|supervis\w*|caretaker|fundi|dada|kaka|mke|mume|mtoto|wangu|yangu|anasimamia)\b/i;
+// "I have four sisters": a count of relatives and nothing else. A statement to keep, never a question to answer
+// (answering it made the model recount the records). Whole message only: "I have two brothers from the bank" is not.
+const COUNT = "(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|\\d+)";
+const RELATIVES = "(?:sisters?|brothers?|siblings?|children|kids|sons?|daughters?|grandchildren)";
+const COUNT_STATEMENT = new RegExp(`^(?:i|we)\\s+(?:have|have got|got)\\s+${COUNT}\\s+${RELATIVES}(?:\\s*(?:,|and)\\s*${COUNT}\\s+${RELATIVES})*\\s*[.!]?$`, "i");
+export function isCountStatement(text) {
+  return COUNT_STATEMENT.test(String(text || "").trim());
+}
+
+const ROLE_WORD =/\b(father|mother|mum|mom|dad|mama|baba|sisters?|brothers?|siblings?|wife|husband|fianc[ée]e?|children|kids|sons?|daughters?|uncle|aunt|cousin|nephew|niece|grand(?:father|mother|son|daughter|parents?|children)|in-laws?|supervis\w*|caretaker|fundi|dada|kaka|mke|mume|mtoto|wangu|yangu|anasimamia)\b/i;
 const NOT_A_NAME = new Set([
   "i", "i'm", "i've", "my", "our", "your", "we", "he", "she", "they", "it", "his", "her", "their", "the", "a", "an", "this", "that", "these",
   "today", "yesterday", "tomorrow", "tonight", "and", "but", "so", "then", "also", "please", "when", "after", "before", "on", "in",
