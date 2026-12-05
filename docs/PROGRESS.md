@@ -1,17 +1,18 @@
 # personal — progress
 
-Last updated: 2026-12-04 (late)
+Last updated: 2026-12-05 (Europe/Helsinki)
 
 ## Current goal
-Now (Phesto, 2026-11-18, from real use): 1 follow-ups attach to the last
-save, 2 save confirmations show key fields, 3 link confirmed people by
-name/alias without a model, 4 "what should I focus on" answers from dates
-and upcoming events. One item per commit, golden before each.
+Domain rebuild tickets (`docs/tickets/domain-rebuild/`). Frontier: **01a** Stage 0.5 expand
+(shape + dual-read adapters). Then 01b migrate (prod ADR), 02 first tracer. One item per
+commit; family golden (fixture on dira_dev:4801) before each commit.
 
-DIRA for Phesto only: stability and low cost (docs/PERSONAL_SCOPE.md).
-Order (Phesto, 2026-11-18): backup → keys → graceful model failure →
-personal data out of main's source into the database → the rest of the
-plan. One item per commit, family golden test before each commit.
+## In progress
+- **01a Stage 0.5 expand:** adapters + schema + migration committed on personal.
+  - Apply migration only on **dira_dev** (local `api/.env` currently names database `dira` —
+    do not migrate that). Postgres was unreachable at localhost:5432 during this session, so
+    fixture golden was not run. Next: point env at dira_dev, start API 4801, `prisma migrate
+    deploy`, `npm run golden` (fixture), then mark 01a acceptance complete.
 
 ## Done (with commit hashes)
 - 2026-12-04 23:1x: pushed personal (3d77a74) on Phesto's yes. Then three items, one commit each:

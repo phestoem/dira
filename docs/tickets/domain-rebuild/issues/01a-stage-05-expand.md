@@ -4,8 +4,10 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** draft — pending January review
+**Status:** in progress (implementing on personal)
 
-- [ ] New shape is readable through adapters without breaking existing Home/advisor paths
-- [ ] Dual-read compatibility keeps family golden and prod golden green on dev
-- [ ] Lexicons remain write-path safety only; no new phrase-route answers
+- [x] New shape is readable through adapters (`api/src/services/domain/shape.js`) without wiring Home/advisor yet
+- [ ] Dual-read compatibility keeps family golden and prod golden green on **dira_dev** (blocked here: local `.env` points at `dira`, Postgres down; migration not applied to prod `dira`)
+- [x] Lexicons remain write-path safety only; no new phrase-route answers
+- [x] Schema expand + migration file `20261205180000_domain_shape_expand` (Source, Fact, Event truth/lifecycle columns)
+- [x] Unit tests `api/test/domain-shape.test.js`

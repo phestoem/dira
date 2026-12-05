@@ -46,6 +46,8 @@ model User {
   lifeEvents    LifeEvent[]
   inputQueue    InputQueue[]
   refreshTokens RefreshToken[]
+  sources       Source[]
+  facts         Fact[]
 
   @@map("users")
 }
@@ -111,14 +113,22 @@ model Event {
   eventType           String
   space               String    @default("personal")
   // active | planned | completed | cancelled | dormant | archived (planned: decided or intended, not done yet)
+  // Legacy single status; prefer truthStatus + lifecycleStatus when set (Stage 0.5).
   status              String    @default("active")
+  // proposed | confirmed | rejected | superseded (null = derive via adapter)
+  truthStatus         String?
+  // planned | in_progress | done | cancelled (null = derive via adapter)
+  lifecycleStatus     String?
   urgency             Float     @default(0.5)
   emotionalWeight     Float     @default(0.5)
   occurredAt          DateTime?
   // null = occurredAt is the day; "month" = only the month is known (occurredAt is its first day)
   datePrecision       String?
+  approximate         Boolean   @default(false)
   // last day of something that spans days (a trip, a stay); null for a single day
   endsAt              DateTime?
+  // Stage 0.5 source citations (native Source ids); empty until linked
+  sourceIds           String[]  @default([])
   dueAt               DateTime?
   completedAt         DateTime?
   // whatsapp | email | voice | manual | file
@@ -235,6 +245,7 @@ model Relationship {
   type            String
   label           String?
   category        String
+  // suggested (=proposed) | confirmed | rejected | superseded
   status          String    @default("suggested")
   source          String
   confidence      Float     @default(0.5)
@@ -243,6 +254,8 @@ model Relationship {
   validTo         DateTime?
   evidenceEventId String?
   evidenceText    String?
+  sourceIds       String[]  @default([])
+  supersededById  String?
   attributes      Json      @default("{}")
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -255,6 +268,59 @@ model Relationship {
   @@index([userId, status])
   @@index([userId, category])
   @@map("relationships")
+}
+
+/// Immutable intake unit (Stage 0.5). Dual-read still wraps InputQueue / DiaryEntry via adapters.
+model Source {
+  id          String   @id @default(uuid())
+  userId      String
+  rawContent  String
+  // text | file | voice | image | url | forward
+  contentType String   @default("text")
+  receivedAt  DateTime @default(now())
+  // normal | sealed
+  visibility  String   @default("normal")
+  // stored | archived
+  status      String   @default("stored")
+  // whatsapp | email | manual | upload | voice | conversation
+  channel     String?
+  mimeType    String?
+  filePath    String?
+  attributes  Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, receivedAt])
+  @@index([userId, visibility, status])
+  @@map("sources")
+}
+
+/// Lasting statement with evidence (Stage 0.5). Empty until understand/confirm write here.
+model Fact {
+  id             String   @id @default(uuid())
+  userId         String
+  predicate      String
+  subjectKind    String
+  subjectId      String
+  objectKind     String?
+  objectId       String?
+  value          Json?
+  // proposed | confirmed | rejected | superseded
+  truthStatus    String   @default("proposed")
+  supersededById String?
+  evidenceText   String?
+  sourceIds      String[] @default([])
+  attributes     Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, truthStatus])
+  @@index([userId, subjectKind, subjectId])
+  @@index([userId, predicate])
+  @@map("facts")
 }
 
 /// A significant moment sent across the bridge to Altimetrix.
