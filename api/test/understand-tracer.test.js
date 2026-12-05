@@ -71,8 +71,8 @@ const STATEMENT = "Astrid was born on 3 March 1985 in Bergen.";
 const statementReply = {
   kind: "statement",
   facts: [
-    { predicate: "born_on", subject: { ref: "p1" }, date: { year: 1985, month: 3, day: 3 }, evidence: "Astrid was born on 3 March 1985" },
-    { predicate: "born_in", subject: { ref: "p1" }, place: "Bergen", evidence: "Astrid was born on 3 March 1985 in Bergen" },
+    { predicate: "born_on", subject: { ref: "p1" }, date: { year: 1985, month: 3, day: 3 }, sentence: 1 },
+    { predicate: "born_in", subject: { ref: "p1" }, place: "Bergen", sentence: 1 },
   ],
 };
 
@@ -140,7 +140,7 @@ test("tracer: an already recorded statement needs no card; a shared name asks", 
   assert.equal(already.body.result.type, "answer");
   assert.equal(already.body.result.content.reply, "Already recorded: Astrid Solberg, born on 3 March 1985.");
   await prisma.entity.create({ data: { userId: user.id, entityType: "person", name: "Astrid Berg", aliases: ["Astrid"] } });
-  model.replies.push({ kind: "statement", facts: [{ predicate: "born_in", subject: { ref: "p1" }, place: "Bergen", evidence: "Astrid was born in Bergen" }] });
+  model.replies.push({ kind: "statement", facts: [{ predicate: "born_in", subject: { ref: "p1" }, place: "Bergen", sentence: 1 }] });
   const ask = await input("Astrid was born in Bergen.");
   assert.equal(ask.body.result.content.reply, "Which Astrid do you mean: Astrid Berg or Astrid Solberg?");
   assert.equal(await prisma.fact.count({ where: { userId: user.id } }), 0);
@@ -162,7 +162,7 @@ test("glue: the old path takes over when understand is unavailable, finds nothin
   const reply = (output) => ({ model: async () => JSON.stringify(output) });
   assert.equal(await v2Input(user.id, "Astrid was born in Bergen.", { model: async () => { throw new Error("down"); } }), null);
   assert.equal(await v2Input(user.id, "What a long week.", reply({ kind: "other" })), null);
-  assert.equal(await v2Input(user.id, "Astrid owns a boat.", reply({ kind: "statement", facts: [{ predicate: "owns", subject: { ref: "p1" }, place: "a boat", evidence: "Astrid owns a boat" }] })), null);
+  assert.equal(await v2Input(user.id, "Astrid owns a boat.", reply({ kind: "statement", facts: [{ predicate: "owns", subject: { ref: "p1" }, place: "a boat", sentence: 1 }] })), null);
   assert.equal(await v2Input(user.id, "When was Astrid born?", reply({ kind: "question", question: { predicate: "born_on", subject: { ref: "p1" } } })), null);
   assert.equal(await v2Input(user.id, "How much did the plot cost?", reply({ kind: "question", question: { predicate: "paid", subject: { self: true } } })), null);
 });

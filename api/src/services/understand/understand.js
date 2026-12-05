@@ -29,13 +29,13 @@ Each fact needs a subject:
 - {"self":true}: the owner (I, my, me; Swahili mimi, nilizaliwa, naishi);
 - {"kin":"sister"}: when only a family word identifies the person (sister, brother, mother, father, daughter, son, wife, husband, sibling, child, parent, spouse; Swahili dada, kaka, mama, baba, binti, mtoto, mke, mume). Use the English word. When the message gives a family word and a name of someone in the list, use "ref".
 - {"newName":"Oda"}: a named person who is not in the list ("my friend Oda", "my colleague Oda").
-Every fact needs "evidence": one unbroken piece of the message copied exactly, character for character: no "...", no changed or added words. It must contain the words that state the fact and the person's name, family word or "I". If the sentence refers to the person as "she", "he" or "they", start the evidence earlier so it includes the name.
+The message is given as numbered sentences. Every fact needs "sentence": the number of the sentence that states it.
 The message may be in English or Swahili. Never guess a person, a date part or a place that the message does not state.
-Example message: "Astrid was born on 3 March 1985 in Bergen, and my friend Oda lives in Tromsø."
+Example message: "1. Astrid was born on 3 March 1985 in Bergen, and my friend Oda lives in Tromsø."
 {"kind":"statement","facts":[
- {"predicate":"born_on","subject":{"ref":"p1"},"date":{"year":1985,"month":3,"day":3,"approximate":false},"evidence":"Astrid was born on 3 March 1985"},
- {"predicate":"born_in","subject":{"ref":"p1"},"place":"Bergen","evidence":"Astrid was born on 3 March 1985 in Bergen"},
- {"predicate":"lives_in","subject":{"newName":"Oda"},"place":"Tromsø","evidence":"my friend Oda lives in Tromsø"}]}
+ {"predicate":"born_on","subject":{"ref":"p1"},"date":{"year":1985,"month":3,"day":3,"approximate":false},"sentence":1},
+ {"predicate":"born_in","subject":{"ref":"p1"},"place":"Bergen","sentence":1},
+ {"predicate":"lives_in","subject":{"newName":"Oda"},"place":"Tromsø","sentence":1}]}
 Question about one of these facts: {"kind":"question","question":{"predicate":"born_on","subject":{"ref":"p1"}}}
 Otherwise: {"kind":"other"}`;
 
@@ -63,12 +63,23 @@ export async function buildContext(userId) {
   };
 }
 
+// Sentences as the model sees them (numbered from 1) and as evidence: original text, split at sentence ends and
+// line breaks.
+export function splitSentences(text) {
+  return String(text || "")
+    .split(/\n+/)
+    .flatMap((line) => line.split(/(?<=[.!?])\s+/))
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 function messagesFor(text, context) {
   const lines = context.people.map((p) => [p.handle, p.name, p.isSelf ? "you" : null, p.aliases.length ? `aliases: ${p.aliases.join(", ")}` : null, p.kin.length ? p.kin.join(", ") : null]
     .filter(Boolean).join(" | "));
+  const sentences = splitSentences(text).map((s, i) => `${i + 1}. ${s}`);
   return [
     { role: "system", content: PROMPT },
-    { role: "user", content: `People:\n${lines.join("\n") || "(none)"}\n\nMessage:\n${text}` },
+    { role: "user", content: `People:\n${lines.join("\n") || "(none)"}\n\nMessage sentences:\n${sentences.join("\n") || "(empty)"}` },
   ];
 }
 
@@ -103,10 +114,10 @@ function checkDate(date, evidence) {
     && (month === null || (Number.isInteger(month) && month >= 1 && month <= 12))
     && (day === null || (month !== null && Number.isInteger(day) && new Date(Date.UTC(year, month - 1, day)).getUTCDate() === day));
   if (!valid) return { reason: "not a valid date" };
-  if (!hasWord(evidence, String(year))) return { reason: "year not stated in the evidence" };
+  if (!hasWord(evidence, String(year))) return { reason: "year not stated in the sentence" };
   const numeric = month !== null && day !== null && numericDate(evidence, { year, month, day });
-  if (month !== null && !numeric && !MONTH_WORDS[month - 1].some((w) => hasWord(evidence, w))) return { reason: "month not stated in the evidence" };
-  if (day !== null && !numeric && !new RegExp(`(?<!\\d)0?${day}(st|nd|rd|th)?(?!\\d)`, "i").test(evidence)) return { reason: "day not stated in the evidence" };
+  if (month !== null && !numeric && !MONTH_WORDS[month - 1].some((w) => hasWord(evidence, w))) return { reason: "month not stated in the sentence" };
+  if (day !== null && !numeric && !new RegExp(`(?<!\\d)0?${day}(st|nd|rd|th)?(?!\\d)`, "i").test(evidence)) return { reason: "day not stated in the sentence" };
   const pad = (n) => String(n).padStart(2, "0");
   return {
     value: { date: `${year}-${pad(month ?? 1)}-${pad(day ?? 1)}`, precision: day !== null ? "day" : month !== null ? "month" : "year", approximate: date.approximate === true },
@@ -164,26 +175,146 @@ function bindSubject(subject = {}, evidence, people) {
   return { reason: "no subject" };
 }
 
-function guardFact(item, text, people) {
+// --- statements: sentence evidence (contract 2026-12-06) -------------------------------------------------------------
+// The model names a sentence; the evidence is that original sentence. A sentence can mention several people, so the
+// binding is checked on the part of the sentence that states the value (split at , ; : and/but/while/na/lakini/ila):
+// the subject must be the only person mentioned there. If that part mentions nobody ("but she lives in Oslo now"),
+// the whole sentence is used, and then it must mention exactly one person: a pronoun binds only to the one person its
+// own sentence mentions (rule (a)), never across sentences.
+
+const CLAUSE_SEPARATORS = /[,;:]|\s+(?:and|but|while|whereas|na|lakini|ila)\s+/iu;
+const clausesOf = (sentence) => sentence.split(CLAUSE_SEPARATORS).map((c) => c.trim()).filter(Boolean);
+
+// Family words -> the specific kin they name (generic words name only themselves).
+const WORD_TO_KIN = new Map([
+  ...["sister", "sis", "dada"].map((w) => [w, "sister"]), ...["brother", "kaka"].map((w) => [w, "brother"]),
+  ...["mother", "mum", "mom", "mama"].map((w) => [w, "mother"]), ...["father", "dad", "baba"].map((w) => [w, "father"]),
+  ...["daughter", "binti"].map((w) => [w, "daughter"]), ["son", "son"], ...["wife", "mke"].map((w) => [w, "wife"]), ...["husband", "mume"].map((w) => [w, "husband"]),
+  ...["sibling", "siblings"].map((w) => [w, "sibling"]), ...["child", "children", "kid", "kids", "mtoto", "mwana"].map((w) => [w, "child"]),
+  ...["parent", "parents", "mzazi"].map((w) => [w, "parent"]), ["spouse", "spouse"],
+]);
+// The owner as the one doing or being something: subject words only ("my friend" is not about the owner).
+const SELF_SUBJECT = /(?<![\p{L}\p{N}])(i|i'm|i've|i'd|mimi|naishi|niko|nili\p{L}*|nina\p{L}*|nime\p{L}*)(?![\p{L}\p{N}])/iu;
+// Capitalised words that are not names: sentence starters, pronouns, Swahili function words.
+const NOT_NAMES = new Set(["my", "i", "the", "a", "an", "when", "where", "what", "who", "how", "yesterday", "today", "tomorrow", "last", "this", "that", "these", "those",
+  "she", "he", "they", "we", "our", "your", "her", "his", "their", "it", "in", "on", "at", "and", "but", "since", "after", "before", "then", "now", "also", "around", "about",
+  "mimi", "wewe", "yeye", "sisi", "wao", "mwaka", "tarehe", "jana", "leo", "kesho", "yangu", "wangu", "rafiki"]);
+// A capitalised word right after these is a place, not a person: English prepositions, and Swahili birth/residence
+// verbs, which take the place with no preposition ("nilizaliwa Kibaha", "anaishi Dodoma").
+const PLACE_BEFORE = /(?:^|[^\p{L}])(?:in|at|from|to|near|huko|kwenye|mjini|jijini|\p{L}*zaliwa|\p{L}*ishi)\s+$/iu;
+
+/** Who a piece of text mentions: known people (by a name form only they carry), people a family word names, the owner
+ *  (subject word), and unknown capitalised names. Returns a Set of keys: entity id | "self" | "kin:<k>" | "name:<n>" | "shared:<form>". */
+function mentions(text, people, placeWords) {
+  const others = people.filter((p) => !p.isSelf);
+  const out = new Set();
+  const forms = others.flatMap((p) => formsOf(p).map((f) => ({ f, p })));
+  const matched = [...new Set(forms.filter(({ f }) => hasWord(text, f)).map(({ f }) => f))];
+  // "Astrid Berg" also contains "Astrid": keep only the longest form that was matched.
+  const kept = matched.filter((f) => !matched.some((g) => g !== f && fold(g).length > fold(f).length && hasWord(g, f)));
+  for (const f of kept) {
+    const owners = others.filter((p) => formsOf(p).some((g) => fold(g) === fold(f)));
+    out.add(owners.length === 1 ? owners[0].id : `shared:${fold(f)}`);
+  }
+  for (const [word, kin] of WORD_TO_KIN) {
+    if (!hasWord(text, word)) continue;
+    const holders = others.filter((p) => p.kin.includes(kin));
+    out.add(holders.length === 1 ? holders[0].id : `kin:${kin}`);
+  }
+  if (SELF_SUBJECT.test(text)) out.add("self");
+  const known = new Set(forms.flatMap(({ f }) => f.split(/\s+/).map(fold)));
+  // Unknown names: capitalised words that are none of the above, checked word by word; adjacent ones form one name.
+  let run = [];
+  let end = -1;
+  const flush = () => { if (run.length) out.add(`name:${fold(run.join(" "))}`); run = []; };
+  for (const m of text.matchAll(/\p{Lu}[\p{L}'’-]*/gu)) {
+    const w = m[0];
+    const k = fold(w);
+    const isName = !PLACE_BEFORE.test(text.slice(0, m.index)) && !NOT_NAMES.has(k) && !known.has(k) && !WORD_TO_KIN.has(k)
+      && !placeWords.has(k) && !SELF_SUBJECT.test(w) && !MONTH_WORDS.some((ms) => ms.includes(k));
+    if (!isName || !/^\s+$/.test(text.slice(end, m.index))) flush();
+    if (isName) { run = [...run, w]; end = m.index + w.length; }
+  }
+  flush();
+  return out;
+}
+
+const KIN_SURFACE = (kin) => [...WORD_TO_KIN].filter(([, k]) => k === kin || (kin === "sibling" && ["sister", "brother"].includes(k))
+  || (kin === "child" && ["daughter", "son"].includes(k)) || (kin === "parent" && ["mother", "father"].includes(k)) || (kin === "spouse" && ["wife", "husband"].includes(k))).map(([w]) => w);
+
+// The subject as a mentions() key, or { reason } / { clarify }.
+function subjectKey(subject = {}, sentence, people, placeWords) {
+  const others = people.filter((p) => !p.isSelf);
+  const owners = (form) => others.filter((p) => formsOf(p).some((f) => fold(f) === fold(form)));
+  if (subject.ref || subject.self) {
+    const person = subject.ref ? people.find((p) => p.handle === subject.ref) : people.find((p) => p.isSelf);
+    if (!person) return { reason: "unknown person" };
+    if (person.isSelf) return SELF_SUBJECT.test(sentence) ? { key: "self", person } : { reason: "no first-person word in the sentence" };
+    const named = formsOf(person).filter((f) => hasWord(sentence, f));
+    if (!named.length) return { reason: "person not named in the sentence" };
+    if (!named.some((f) => owners(f).length === 1)) {
+      const shared = [...new Map(named.flatMap(owners).map((p) => [p.id, p])).values()].sort(byName);
+      return { clarify: { text: clarifyLine(named[0], shared), options: shared.map(option) } };
+    }
+    return { key: person.id, person };
+  }
+  if (subject.kin) {
+    const kin = fold(subject.kin);
+    if (KIN_SURFACE(kin).some((w) => hasWord(sentence, w))) {
+      const matches = others.filter((p) => p.kin.includes(kin)).sort(byName);
+      if (matches.length === 1) return { key: matches[0].id, person: matches[0] };
+      if (!matches.length) return { clarify: { text: `I don't have your ${kin} recorded. What is their name?`, options: [] } };
+      return { clarify: { text: clarifyLine(kin, matches), options: matches.map(option) } };
+    }
+    // No family word: accept only when the sentence names exactly one known person and that person has this kin.
+    const named = [...mentions(sentence, people, placeWords)].map((k) => others.find((p) => p.id === k)).filter(Boolean);
+    if (named.length === 1 && named[0].kin.includes(kin)) return { key: named[0].id, person: named[0] };
+    return { reason: "kin word not in the sentence" };
+  }
+  if (subject.newName) {
+    const name = String(subject.newName).trim();
+    if (!hasWord(sentence, name)) return { reason: "person not named in the sentence" };
+    const known = owners(name).sort(byName);
+    if (known.length === 1) return { key: known[0].id, person: known[0] };
+    if (known.length > 1) return { clarify: { text: clarifyLine(name, known), options: known.map(option) } };
+    return { key: `name:${fold(name)}`, newName: name };
+  }
+  return { reason: "no subject" };
+}
+
+function guardFact(item, sentences, people, placeWords) {
   if (!PREDICATES.includes(item?.predicate)) return { reason: "predicate outside this path" };
-  const evidence = typeof item.evidence === "string" ? item.evidence.trim() : "";
-  if (!evidence || !text.includes(evidence)) return { reason: "evidence is not in the text" };
-  const bound = bindSubject(item.subject, evidence, people);
+  const n = Number(item.sentence);
+  const sentence = Number.isInteger(n) && n >= 1 ? sentences[n - 1] : undefined;
+  if (!sentence) return { reason: "no such sentence" };
+  const bound = subjectKey(item.subject, sentence, people, placeWords);
   if (bound.reason || bound.clarify) return bound;
-  let value;
+
+  const clauses = clausesOf(sentence);
+  let value, part;
   if (item.predicate === "born_on") {
     // Read a date given flat on the fact the same as a nested one (format only; the parts are still checked).
     const given = item.date && typeof item.date === "object" ? item.date : { year: item.year, month: item.month, day: item.day, approximate: item.approximate };
-    const date = checkDate(given, evidence);
+    part = clauses.find((c) => hasWord(c, String(Number(given?.year))));
+    const date = checkDate(given, part ?? "");
     if (date.reason) return date;
     value = date.value;
   } else {
     const place = typeof item.place === "string" ? item.place.trim() : "";
-    if (!place || !hasWord(evidence, place)) return { reason: "place not stated in the evidence" };
+    part = place ? clauses.find((c) => hasWord(c, place)) : undefined;
+    if (!part) return { reason: "place not stated in the sentence" };
     value = { place };
   }
-  const subject = bound.person ? { entityId: bound.person.id } : { newPerson: { name: bound.newName } };
-  return { proposal: { predicate: item.predicate, subject, value, evidenceText: evidence } };
+
+  const inPart = mentions(part, people, placeWords);
+  const scope = inPart.size ? inPart : mentions(sentence, people, placeWords);
+  if (!scope.has(bound.key)) {
+    const reason = item.subject?.kin ? "kin word not in the sentence" : bound.key === "self" ? "no first-person word in the sentence" : "person not named in the sentence";
+    return { reason };
+  }
+  if (scope.size > 1) return { reason: "another person in the same part of the sentence" };
+  const subject = bound.newName ? { newPerson: { name: bound.newName } } : { entityId: bound.person.id };
+  return { proposal: { predicate: item.predicate, subject, value, evidenceText: sentence } };
 }
 
 function guardQuestion(question, text, people) {
@@ -232,8 +363,12 @@ export async function understand(text, context, { model = understandModel } = {}
 
   if (parsed.kind === "statement") {
     const seen = new Set();
-    (Array.isArray(parsed.facts) ? parsed.facts : []).forEach((item, index) => {
-      const result = guardFact(item, message, context.people);
+    const facts = Array.isArray(parsed.facts) ? parsed.facts : [];
+    const sentences = splitSentences(message);
+    // Places the model reports are not people (an unknown capitalised word that is one of them is not a name).
+    const placeWords = new Set(facts.flatMap((f) => (typeof f?.place === "string" ? f.place.split(/\s+/).map(fold) : [])));
+    facts.forEach((item, index) => {
+      const result = guardFact(item, sentences, context.people, placeWords);
       if (result.reason) out.dropped = [...out.dropped, { index, predicate: item?.predicate ?? null, reason: result.reason }];
       else if (result.clarify) ask(result.clarify);
       else {
