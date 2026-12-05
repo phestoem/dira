@@ -62,3 +62,6 @@ web/.env.local
 
 # Uploaded originals (dev)
 data/
+
+# Local scripts and dumps with personal data (01b dry run / prod run); never committed
+private/
