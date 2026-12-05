@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-05 17:50 (Europe/Helsinki)
+Last updated: 2026-12-05 21:50 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -9,17 +9,29 @@ its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One 
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. 01b prod dry run done READ ONLY (2026-12-05 17:4x, Phesto asked): no writes, no migrate, no
-  deploy. Apply waits for Phesto's merge + deploy (brings migration 20261205180000_domain_shape_expand to prod),
-  then a fresh read-only re-run of the dry run, backup, and his yes. Prod plan (personal data, gitignored, 600):
-  logs/01b-plan-prod-20261205.json, from private/01b/prod-dump.sql (psql in the postgres container with
-  default_transaction_read_only=on; the prod .env is not read) and private/01b/plan-prod.mjs.
+- Nothing running. Deployed to prod (main 8b0e4f2 on prod, migration 20261205180000 applied). 01b prod apply waits
+  for Phesto's yes on the final plan logs/01b-plan-prod-20261205-final.json (read-only dump taken after the deploy:
+  private/01b/prod-dump2.sql -> prod-dump-post-deploy.json). The apply still needs a prod mode in apply.mjs (container
+  psql route, prod .env not read) and a fresh backup right before it.
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
   needs a read-only prod mode added under ADR 0014.
 
 ## Done (with commit hashes)
+- 2026-12-05 21:3x-21:4x: prod deploy after Phesto merged personal into main (eb231f2). Backup first:
+  dira_20261205_193442.dump (sha256 9010d157...) + uploads_20261205_193442.tar (prod uploads folder is empty, 0 files),
+  copied out of the rotation to /opt/qusaz/backups/dira/pre-01b-deploy/ (nuc/r2 not configured: skipped). deploy.sh:
+  git pull merged cleanly (prod checkout carries the usual deploy merge commits; main had no lockfile changes), the
+  additive migration 20261205180000_domain_shape_expand applied, dira-api and dira-web active, /health ok
+  (logs/deploy-01b-backup-20261205.log, logs/deploy-01b-20261205.log). Prod golden readonly 29/29 incl.
+  who-are-my-sisters, family-tree-daughters, four-sisters-statement; no rows changed
+  (logs/golden-prod-01b-deploy-20261205.log).
+- 2026-12-05 21:4x: 01b prod dry run re-run read-only after the deploy, with Phesto's decisions. The dump now also
+  reads the 01a columns and checks every value the apply matches on (truth/lifecycle unset, sourceIds empty, sources
+  and facts tables empty): all hold. 64 events, 0 flagged, 0 problems: truth confirmed 64; done 25, planned 5,
+  in_progress 2, unset 30 (2 of them stay archived), 2 archived now; 9 notes cite input rows; 1 date fix; 4 kinds;
+  create 2 sources, 2 entities, 2 suggested links, 8 proposed facts (logs/01b-plan-prod-20261205-final.json).
 - 2026-12-05 17:4x: 01b prod dry run, read-only. Prod: 64 events, 81 input rows, 17 entities, 19 links; last
   migration 20261119230000 (no 01a columns yet). All 60 events of the dev plan exist on prod with the same legacy
   values (title, status, dates, type); 9 of them carry later prod-only edits from the 21-22 Nov one-offs in fields
@@ -916,6 +928,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-05 21:40, after the prod deploy: prod golden readonly 29/29, no rows changed; /health ok.
 2026-12-05 17:20, after 01b round 4: npm test 128/128; fixture golden 29/29 + gates; live readonly dira_dev 29/29,
 no rows changed.
 2026-12-05 16:50, after the 01b apply on dira_dev: fixture golden 27/27 + reset and upload-keep gates; live
@@ -1028,8 +1041,7 @@ Checked 2026-11-18 (read-only, earlier):
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
   kept the other option text, check it.
-- 01b prod: flagged items decided (2026-12-05). Waits for merge + deploy, then the apply turn (fresh read-only dry
-  run, backup, yes).
+- 01b prod: deployed; final plan read-only, 0 flagged. Apply on Phesto's yes (backup, one transaction, verify, golden).
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?

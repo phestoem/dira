@@ -15,6 +15,9 @@
 - Decided (Phesto, 2026-12-05): `1992f6c3` done; `6fd27d43` archived (duplicate); `6e79aac3`, `5ed32aba` stay
   archived; truth confirmed for all four (typed); entity `5c53825b` unchanged; no electrical progress fact. Plan r2:
   0 flagged, 0 problems (logs/01b-plan-prod-20261205-r2.json).
+- Deployed 2026-12-05 (backup first; migration 20261205180000 applied; prod golden readonly 29/29). Final dry run,
+  read-only after the deploy, also checks the 01a columns the apply matches on: 0 flagged, 0 problems
+  (logs/01b-plan-prod-20261205-final.json). Apply waits for Phesto's yes.
 - Before apply: prod must have migration 20261205180000 (deploy), and the dry run is re-run read-only so the apply
   list matches prod at that moment (ADR 0014).
 
