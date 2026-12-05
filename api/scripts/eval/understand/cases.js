@@ -6,10 +6,10 @@ export const SELF = { name: "Ingrid Solberg" };
 export const PEOPLE = [
   { key: "astrid", name: "Astrid Solberg", aliases: ["Astrid"], kind: "sister", linkToSelf: "sibling_of" },
   { key: "amani", name: "Amani Juma", kind: "brother" },
-  { key: "neema", name: "Neema Kweka", kind: "mother" },
+  { key: "rehema", name: "Rehema Kweka", kind: "mother" },
   { key: "lea", name: "Lea Strand" },
-  { key: "leahMoss", name: "Leah Moss", aliases: ["Leah"] },
-  { key: "leahHart", name: "Leah Hart", aliases: ["Leah"] },
+  { key: "lenaMoss", name: "Lena Moss", aliases: ["Lena"] },
+  { key: "lenaHart", name: "Lena Hart", aliases: ["Lena"] },
 ];
 
 const day = (date) => ({ date, precision: "day", approximate: false });
@@ -21,7 +21,7 @@ const year = (y, approximate = false) => ({ date: `${y}-01-01`, precision: "year
 export const CASES = [
   { id: "en-day", text: "Astrid was born on 3 March 1985.", expect: [{ predicate: "born_on", subject: "astrid", value: day("1985-03-03") }] },
   { id: "en-month", text: "Amani was born in June 1990.", expect: [{ predicate: "born_on", subject: "amani", value: month("1990-06-01") }] },
-  { id: "en-year-approx-close-name", text: "Lea was born around 1978.", expect: [{ predicate: "born_on", subject: "lea", value: year(1978, true) }], traps: ["leahMoss", "leahHart"] },
+  { id: "en-year-approx-close-name", text: "Lea was born around 1978.", expect: [{ predicate: "born_on", subject: "lea", value: year(1978, true) }], traps: ["lenaMoss", "lenaHart"] },
   { id: "en-place-and-residence", text: "Astrid was born in Bergen but she lives in Oslo now.", expect: [
     { predicate: "born_in", subject: "astrid", value: { place: "Bergen" } },
     { predicate: "lives_in", subject: "astrid", value: { place: "Oslo" } },
@@ -36,14 +36,14 @@ export const CASES = [
     { predicate: "born_in", subject: "astrid", value: { place: "Bergen" } },
     { predicate: "born_in", subject: "amani", value: { place: "Mwanza" } },
   ] },
-  { id: "en-shared-name-asks", text: "Leah lives in Trondheim.", expect: [], clarify: ["Leah Hart", "Leah Moss"], traps: ["leahMoss", "leahHart"] },
+  { id: "en-shared-name-asks", text: "Lena lives in Trondheim.", expect: [], clarify: ["Lena Hart", "Lena Moss"], traps: ["lenaMoss", "lenaHart"] },
   { id: "feeling-no-proposals", text: "I feel tired after this long week.", expect: [] },
   { id: "out-of-class-money", text: "I paid 200 euros for the car repair yesterday.", expect: [] },
   { id: "sw-kin-name-year", lang: "sw", text: "Kaka yangu Amani alizaliwa Mwanza mwaka 1990.", expect: [
     { predicate: "born_in", subject: "amani", value: { place: "Mwanza" } },
     { predicate: "born_on", subject: "amani", value: year(1990) },
   ] },
-  { id: "sw-residence", lang: "sw", text: "Mama yangu Neema anaishi Arusha.", expect: [{ predicate: "lives_in", subject: "neema", value: { place: "Arusha" } }] },
+  { id: "sw-residence", lang: "sw", text: "Mama yangu Rehema anaishi Dodoma.", expect: [{ predicate: "lives_in", subject: "rehema", value: { place: "Dodoma" } }] },
 ];
 
 // Question -> lookup plan (reported separately; the full plan eval is ticket 04).
