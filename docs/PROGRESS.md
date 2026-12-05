@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-06 01:10 (Europe/Helsinki)
+Last updated: 2026-12-06 01:45 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -25,9 +25,16 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   42.2% (prompt schema gaps: no evidence / flat date / new person read as other); after a prompt fix, flat-date
   reading and kin pinned when name and kin agree: recall 80.0% each run, precision 100%, wrong-person 0, questions
   2/2, feeling and out-of-class 0 proposals, Swahili cases pass. FAIL vs the 85% floor: 3 cases fail every run
-  (pronoun evidence "she lives in Oslo", paraphrased date evidence, "my friend Oda" read as other). Waiting for
-  Phesto's decision on the next step (see Open questions). Logs: logs/eval-understand-02-20261206-r1.log, -r2.log
-  and logs/eval-understand-2026-12-05T22-5*.json. Cost: 90 calls, $0.011 in all.
+  (pronoun evidence "she lives in Oslo", paraphrased date evidence, "my friend Oda" read as other). Logs:
+  logs/eval-understand-02-20261206-r1.log, -r2.log and logs/eval-understand-2026-12-05T22-5*.json.
+  Phesto's decision (2026-12-06): rule (a) only, keep never-repair; evidence by sentence number (c856c4c: code
+  splits sentences, the model names one, the evidence is the original sentence; the subject must be the only person
+  mentioned in the value's clause, a pronoun binds to the one person its sentence mentions); eval names made
+  synthetic (4aeb98b); model by config DIRA_UNDERSTAND_MODEL (66be383). Re-run, 3 runs each: gpt-4o-mini recall
+  93.3% (fails en-new-person: "other"), gpt-4.1 recall 93.3% (fails en-kin: ref without the name, dropped by the
+  guard); both precision 100%, wrong-person 0, questions 2/2, PASS. Cost per message $0.000124 vs $0.00167. Logs:
+  logs/eval-understand-02-20261206-r3-4omini.log, -r3-41.log, logs/eval-understand-2026-12-05T23-4*.json. No
+  further prompt tuning against these 15 cases (Phesto): ticket 09 is the judge.
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
@@ -956,6 +963,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-06 01:45, domain/02-tracer sentence contract, eval 3 runs each: gpt-4o-mini recall 93.3%, gpt-4.1 recall 93.3%; precision 100%, wrong-person 0 both; npm test 176/176; fixture golden 29/29.
 2026-12-06 01:05, domain/02-tracer eval cell (3 runs each): recall 42.2% -> 80.0% (floor 85%), precision 100%, wrong-person 0; npm test 176/176; fixture golden 29/29.
 2026-12-06 01:15, domain/02-tracer after the Home glue (flag off): npm test 174/174; web tsc clean; fixture golden 29/29 + gates; live readonly dira_dev 29/29, no rows changed.
 2026-12-06 00:25, domain/02-tracer after the understand step: npm test 168/168; fixture golden 29/29 + gates.
@@ -998,6 +1006,9 @@ For comparison, `fix/people-answers` today: fixture 10/13 (children
 missing after the introduction), the same without its last change.
 
 ## Decisions made and why
+- 2026-12-06 (Phesto): 02 evidence is a sentence number, not a copied span (contract change, not a repair);
+  rule (a) pronoun binding only; never-repair stays; no prompt tuning against the 15 eval cases (ticket 09 judges).
+  Stronger-model check by config only.
 - 2026-12-06 (Phesto): commit or stash before any mutation test or git checkout restore; never mutate uncommitted
   files (CLAUDE.md). Cause: a mutation run restored an uncommitted file from git and emptied it; rewritten the same
   session, no loss.
@@ -1079,10 +1090,10 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
-- 02 eval at 80% recall (floor 85%), wrong-person 0. Options for the 3 failing cases: (a) bind a pronoun to the one
-  person its sentence names (only when the sentence names exactly one); (b) when the model's evidence is not exact,
-  let code take the sentence that contains all the fact's parts as evidence (a repair, against the "never repair"
-  rule); (c) a prompt change for named non-list people; or accept 80% for the tracer.
+- 02 model: keep gpt-4o-mini (same recall, 13x cheaper) or gpt-4.1? gpt-4.1 gives a known person by ref for
+  "my sister" without the name; the guard drops it (safe). Accept a ref the sentence identifies by a unique kin word?
+- Old code comments name a real family first name (src/routes/home.js:704, src/services/graph/peopleGrounding.js:282,
+  since 800d3e9); the scan list does not include it. Replace with a synthetic name?
 - 01b open items (2026-12-05): (a) one event's amount (392,000) differs from its items' sum (320,000); (b) one
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
