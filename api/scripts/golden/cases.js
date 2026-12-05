@@ -8,7 +8,7 @@ export const SEED_MESSAGES = [
   "My sisters' birthdays: Jeni Enock Mwakyusa was born on 4 December 1980, Leah Enock Mwakyusa on 14 December 1983 and Neema Enock Mwakyusa on 3 December 1987.",
   "My youngest sister Zenah Enock Mwakyusa was born on 3 February 1993.",
   "I married Zelda Goodluck Mambosho on 5 August 2006.",
-  "Patrick was born on 25 September 2008, Presley on 11 December 2012 and Prisha on 20 June 2020.",
+  "Patrick was born on 25 September 2008, Presley on 11 December 2012 and Prisha on 30 June 2020.",
   "Prisha is my youngest daughter.",
   "I own two plots in Kitunda, plot numbers P9104 and P9098.",
   "I bought land in Jambiani for 2,000,000 TSH in 2021.",
