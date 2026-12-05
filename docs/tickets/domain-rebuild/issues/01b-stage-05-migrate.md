@@ -12,6 +12,9 @@
   deploy. Plan: logs/01b-plan-prod-20261205.json (gitignored); scripts private/01b/prod-dump.sql, plan-prod.mjs.
 - 60 of 64 prod events match the dev copy exactly in the compared fields; same rules as dev round 4 give the same
   counts as dev. Flagged: 4 events created on prod on 2026-12-04 and 1 project entity from the 22 Nov one-off.
+- Decided (Phesto, 2026-12-05): `1992f6c3` done; `6fd27d43` archived (duplicate); `6e79aac3`, `5ed32aba` stay
+  archived; truth confirmed for all four (typed); entity `5c53825b` unchanged; no electrical progress fact. Plan r2:
+  0 flagged, 0 problems (logs/01b-plan-prod-20261205-r2.json).
 - Before apply: prod must have migration 20261205180000 (deploy), and the dry run is re-run read-only so the apply
   list matches prod at that moment (ADR 0014).
 

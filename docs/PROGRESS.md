@@ -952,6 +952,10 @@ For comparison, `fix/people-answers` today: fixture 10/13 (children
 missing after the introduction), the same without its last change.
 
 ## Decisions made and why
+- 2026-12-05 (Phesto), 01b prod flagged items: `1992f6c3` lifecycle done; `6fd27d43` archived (duplicate list);
+  `6e79aac3`, `5ed32aba` stay archived; all four typed, so truth confirmed. Project entity `5c53825b` unchanged. No
+  proposed electrical progress fact. Prod plan r2 (logs/01b-plan-prod-20261205-r2.json, from the same read-only
+  dump): 64 events, 0 flagged, 0 problems; truth confirmed 64; done 25, planned 5, in_progress 2; 2 archived.
 - 2026-12-05 (Phesto): plural kinship statements ("X and Y are my daughters") are left for tickets 02/04, no
   parser fix now. The person record's birth date is right; the golden seed follows it.
 - 2026-11-19 (Phesto): git history keeps the older PROGRESS.md versions
@@ -1024,8 +1028,8 @@ Checked 2026-11-18 (read-only, earlier):
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that
   kept the other option text, check it.
-- 01b prod: decide the 4 flagged events and the flagged project entity (see the 01b ticket), then merge + deploy,
-  then the apply turn (fresh read-only dry run, backup, yes).
+- 01b prod: flagged items decided (2026-12-05). Waits for merge + deploy, then the apply turn (fresh read-only dry
+  run, backup, yes).
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?
