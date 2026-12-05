@@ -7,6 +7,7 @@ const DEFAULTS = {
   DIRA_AUTO_EXTRACT: false, // automatic graph extraction after saves and conversations, for every user
   DIRA_GRAPH_REBUILD: false, // /graph/rebuild and the hourly catch-up
   DIRA_FACT_CHIPS: false, // fact chips under answers (home) and on the advisor page
+  DIRA_UNDERSTAND_V2: false, // ticket 02 tracer: understand -> card -> confirmed facts -> operations answers (dev only)
 };
 
 export function flagOn(name, env = process.env) {

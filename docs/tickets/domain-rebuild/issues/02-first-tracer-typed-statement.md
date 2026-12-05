@@ -9,7 +9,8 @@
 ## Plan (agreed with Phesto, 2026-12-05)
 - Statement class: a person's birth date, birthplace, residence (`born_on`, `born_in`, `lives_in`), English and Swahili.
 - Flag `DIRA_UNDERSTAND_V2`, default off; with it off none of the new code runs. Old paths untouched.
-- Every message the new path sees is stored as a `Source`. Understand (one model call, compact confirmed context)
+- Every statement the new path takes (a card, an "already recorded" note, or a question back) is stored as a
+  `Source`; a message it hands back to the old path is stored by the old path as before (no double intake). Understand (one model call, compact confirmed context)
   returns proposals; code guards drop anything without exact evidence, with an invented day, or with a subject it
   cannot resolve to exactly one person (ask instead: zero wrong-person).
 - Proposals are written at intake as `proposed` facts citing the source (decision 4). A new person stays a mention

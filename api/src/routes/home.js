@@ -29,6 +29,8 @@ import { commitTriples, extractTriples, scheduleExtraction } from "../services/g
 import { getOrCreateSelf } from "../services/graph/entityResolver.js";
 import { findPaths, getFamilyTree, getMoneyFlows, getNeighbors, serializeForPrompt, getSubgraph } from "../services/graph/graphQuery.js";
 import { modelErrorKind } from "../services/modelStatus.js";
+import { flagOn } from "../services/flags.js";
+import { v2Confirm, v2Input } from "../services/understand/homeV2.js";
 const PENDING_TTL_MS = 5 * 60 * 1000;
 const pending = new Map();
 const EVENT_TYPES = new Set([
@@ -88,6 +90,10 @@ export default async function homeRoutes(fastify) {
         };
         return await executeIntent(request.userId, routing, entry.payload);
       }
+      if (entry.kind === "proposal_card") {
+        const result = await v2Confirm(request.userId, entry.sourceId, { selectedIds: Array.isArray(body.selectedEdgeIds) ? body.selectedEdgeIds : [] });
+        return doneResponse(entry.routing, "proposal_saved", { ...result, message: result.text }, result.text);
+      }
       if (entry.kind === "intake") return await confirmIntake(request, entry, body);
       if (entry.kind === "journal") return await confirmJournal(request.userId, entry);
       if (entry.kind === "command") return await confirmStoredCommand(entry);
@@ -108,6 +114,11 @@ async function takeInput(request, reply) {
     const message = payload.message.trim();
     if (!message && !payload.file) {
       return reply.code(400).send({ error: "Say something, or attach a file." });
+    }
+    // Ticket 02 tracer (flag, default off): the new path answers what it can; null leaves the message to the old path.
+    if (flagOn("DIRA_UNDERSTAND_V2") && message && !payload.file) {
+      const v2 = await v2Input(request.userId, message);
+      if (v2) return v2Response(request.userId, v2);
     }
     const routing = await routeIntent(message, request.userId, payload.file, payload.history, payload.lastAction);
     console.log("[home]", routing.intent, routing.action, routing.confidence.toFixed(2), routing.followUp?.action || "none", isReadonly() ? "readonly" : "");
@@ -634,6 +645,10 @@ async function confirmDismiss(userId, entry) {
 }
 
 async function cancelPending(entry, userId) {
+  if (entry.kind === "proposal_card") {
+    await v2Confirm(userId, entry.sourceId, { dismiss: true });
+    return;
+  }
   if (entry.kind === "intake" || entry.kind === "dismiss" || entry.kind === "attach") {
     await prisma.inputQueue.updateMany({
       where: { id: entry.queueId, userId, processingStatus: "processing" },
@@ -1147,6 +1162,28 @@ function doneResponse(routing, type, content, confirmationText) {
       content,
       confirmationRequired: false,
       confirmationText,
+    },
+    clarificationOptions: null,
+  };
+}
+
+// Ticket 02: a card from the new path reuses the checkbox card (content.edges); an answer is a plain answer.
+function v2Response(userId, v2) {
+  if (v2.kind === "answer") {
+    const routing = { intent: v2.intent, confidence: 0.9, interpretation: v2.intent === "question" ? "Answer from recorded facts" : "Save stated facts", action: "proceed" };
+    return answerResponse(routing, v2.text, false, { path: v2.path, citations: v2.citations || [], factIds: v2.factIds || [] });
+  }
+  const routing = { intent: "intake_text", confidence: 0.9, interpretation: "Save stated facts", action: "confirm" };
+  const sessionId = remember(userId, { kind: "proposal_card", sourceId: v2.sourceId, routing });
+  return {
+    sessionId,
+    routing: publicRouting(routing),
+    action: "confirm",
+    result: {
+      type: "proposal_card",
+      content: { edges: v2.items, sourceId: v2.sourceId },
+      confirmationRequired: true,
+      confirmationText: v2.text,
     },
     clarificationOptions: null,
   };

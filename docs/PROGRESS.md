@@ -1,6 +1,6 @@
 # personal — progress
 
-Last updated: 2026-12-06 00:30 (Europe/Helsinki)
+Last updated: 2026-12-06 01:20 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
@@ -16,8 +16,11 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   test/understand-answer.test.js, 13 tests, no model or network) and the understand step with guards
   (src/services/understand/, test/understand-guards.test.js, 15 tests, stubbed model). Mutation checks: answer path
   (month adds a day / proposed counted as confirmed / citation dropped) and guards (unnamed person accepted / day
-  check skipped / shared name accepted) each turn tests red. Next: flag DIRA_UNDERSTAND_V2, Home glue, end-to-end
-  test, eval cell.
+  check skipped / shared name accepted) each turn tests red. Flag DIRA_UNDERSTAND_V2 (default off; dev .env does not
+  set it) and the Home glue (src/services/understand/homeV2.js; home.js: one flag-guarded branch before the router,
+  the proposal_card kind in confirm/dismiss; web reuses the checkbox card) with the end-to-end test
+  (test/understand-tracer.test.js: statement -> card -> confirm -> cited answer through /home/input and
+  /home/confirm, stub model server; flag off -> understand never called). Next: the eval cell (real model calls).
   Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
   logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
   verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
@@ -946,6 +949,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-06 01:15, domain/02-tracer after the Home glue (flag off): npm test 174/174; web tsc clean; fixture golden 29/29 + gates; live readonly dira_dev 29/29, no rows changed.
 2026-12-06 00:25, domain/02-tracer after the understand step: npm test 168/168; fixture golden 29/29 + gates.
 2026-12-05 23:35, domain/02-tracer after the answer path: npm test 152/152; fixture golden 29/29 + gates.
 2026-12-05 22:15, after the 01b prod apply: prod golden readonly 29/29, no rows changed; fixture 29/29 + gates.
@@ -986,6 +990,9 @@ For comparison, `fix/people-answers` today: fixture 10/13 (children
 missing after the introduction), the same without its last change.
 
 ## Decisions made and why
+- 2026-12-06 (Phesto): commit or stash before any mutation test or git checkout restore; never mutate uncommitted
+  files (CLAUDE.md). Cause: a mutation run restored an uncommitted file from git and emptied it; rewritten the same
+  session, no loss.
 - 2026-12-05 (Phesto), ticket 02: when only a proposed value exists the answer is "not recorded" plus the proposal
   as unconfirmed (operations path), not a fall-through.
 - 2026-12-05 (Phesto), ticket 02: branch domain/02-tracer; unticked -> rejected; proposals written at intake;
