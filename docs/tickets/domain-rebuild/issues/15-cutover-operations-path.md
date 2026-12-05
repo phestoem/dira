@@ -10,3 +10,9 @@
 - [ ] ≥95% ops-path metric on harness (telemetry-defined)
 - [ ] Family golden and prod golden pass
 - [ ] Residual ≤5% is clarify/defer or non-factual — not invented “recorded” prose
+- [ ] Legacy events kept only because current answers read them become source-only here (Phesto, 2026-12-05):
+  `88730759…` (a cost list; vision spending reads its amount) and `b162c27e…` (a progress update; its progress is
+  already a proposed `progress` fact on `0e1443d3…`). Archive each event and point it at its input row, as 01b did
+  for the other source-only events. Full ids in the 01b plan (logs/, gitignored).
+- [ ] People answers stop reading event text for kinship/gender (`peopleGrounding.kindOf` falls back to event
+  records): seen in 01b on dev, where archiving a duplicate event dropped a child's "daughter" label.

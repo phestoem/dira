@@ -4,7 +4,17 @@
 
 **Blocked by:** 01a
 
-**Status:** draft — pending January review
+**Status:** applied on dev (2026-12-05); prod not started (needs its own read-only dry run, backup and yes).
+
+## Dev result (2026-12-05)
+- Plan from a READ ONLY dump, reviewed by Phesto in three rounds; scripts in `private/01b/` (gitignored, personal
+  data). Backup `/opt/qusaz/backups/dira_dev/dira_dev_pre_01b_apply_20261205_164704.dump`.
+- One Serializable transaction, matched by id and current value: 112 field changes on 60 events; created 1 source,
+  2 entities (marked proposed in attributes), 2 links (`suggested`), 8 facts (all `proposed`). Nothing deleted.
+- Read-only verify: 0 values differ from the plan. Events: truth confirmed 60; lifecycle done 24, planned 5,
+  in_progress 2, unset 2 (one open conflict, one progress update kept until cutover); archived 27 (lifecycle unset).
+  Links: confirmed 17, rejected 2, proposed 2. Facts: proposed 8.
+- Golden fixture 27/27 + gates; live readonly 27/27, no rows changed. Two live answers changed (see PROGRESS).
 
 - [ ] Dry-run list is produced from prod read-only and approved in-session before apply
 - [ ] Apply is one transaction; mismatch with dry-run writes nothing

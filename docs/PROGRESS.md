@@ -1,19 +1,28 @@
 # personal — progress
 
-Last updated: 2026-12-05 16:15 (Europe/Helsinki)
+Last updated: 2026-12-05 17:10 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
-(2026-12-05). **01b** started on dev, dry run only (Phesto, 2026-12-05): adapters fixed, dry-run list shown to
-Phesto, nothing written; waits on his answers for the flagged events. Prod not touched. Then 02 first tracer. One item per
+(2026-12-05). **01b** applied on dev (2026-12-05, Phesto's yes after three review rounds). Prod not touched: it needs
+its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One item per
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Nothing running. 01b dry run on dira_dev done (see Done); waiting for Phesto to settle the 13 flagged events
-  and say yes before any apply. List (personal data, gitignored): logs/01b-dryrun-dev-20261205.json; the
-  generator and the read-only dump script are outside the repo (personal data in the per-event decisions).
+- Nothing running. 01b applied on dira_dev; two live answers changed (see Open questions), waiting for Phesto.
+  Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json (applied),
+  logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
+  verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
+  needs a read-only prod mode added under ADR 0014.
 
 ## Done (with commit hashes)
+- 2026-12-05 16:4x: 01b applied on dira_dev (details in the 01b ticket). Backup
+  /opt/qusaz/backups/dira_dev/dira_dev_pre_01b_apply_20261205_164704.dump. One Serializable transaction matched by
+  id + current value: 112 field changes on 60 events (truth confirmed 60; 9 people/name notes source-only and 1
+  duplicate archived; lifecycle done 24, planned 5, in_progress 2, unset 2, archived 27), plus 1 source, 2 entities
+  marked proposed, 2 suggested links, 8 proposed facts. Verify: 0 differences. Golden fixture 27/27 + gates; live
+  readonly 27/27, no rows changed (logs/golden-01b-apply-{fixture,live}-20261205-1650.log; repeat runs of the
+  changed cases logs/golden-01b-apply-live-repeat-20261205.log). Ticket 15 notes the 2 events kept until cutover.
 - 2026-12-05 16:1x: 01b step 1+2 on dev, dry run only. Adapter fix (this commit): legacy `archived` reads as
   visibility `archived` with lifecycle unset (was lifecycle `done`); legacy `active`/`dormant` read as lifecycle
   unset (was `in_progress`), because `active` mixes past one-offs and ongoing work; planned/completed/cancelled
@@ -886,6 +895,8 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-05 16:50, after the 01b apply on dira_dev: fixture golden 27/27 + reset and upload-keep gates; live
+readonly 27/27, no rows changed (two answers changed in content, see Open questions).
 2026-12-05 16:05, `personal` + 01b adapter fix: npm test 126/126 (concurrency 2); fixture golden 27/27 + reset
 and upload-keep gates; live readonly dira_dev 27/27, no rows changed.
 Prod 2026-11-22 19:29, after Phesto applied connection_limit=5 +
@@ -984,9 +995,13 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
-- 01b dry run (2026-12-05): 13 flagged events need a lifecycle from Phesto (relationship/profile notes → unset?,
-  4 future trips/renovation → planned?, a payment plan, a bill with a balance, an undated cost list). Then a yes
-  for the dev apply; prod gets its own read-only dry run under ADR 0014.
+- 01b open items (2026-12-05): (a) one event's amount (392,000) differs from its items' sum (320,000); (b) one
+  land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) a payment plan: was the
+  October installment paid? (unanswered, nothing changed); (d) the "still owed" money fact came from a reply that
+  kept the other option text, check it.
+- 01b answer changes on dev (3/3 repeat runs, golden still passes): a child lost the "daughter" label (people
+  grounding read it from an event now archived as a duplicate); "I have four sisters" now routes to a model answer
+  that says three. Options: un-archive those events until cutover, or confirm the facts onto the entities.
 - Schema drift, not from 01a: `relationships.updatedAt` has a DB default the schema does not declare. Leave it?
 - Guardrail: the hook now fails closed (see Done). A server-side rule (branch protection on main) would also
   cover pushes from scripts and `gh api`, which no client hook sees. Want it?
