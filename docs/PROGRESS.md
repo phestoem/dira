@@ -1,15 +1,23 @@
 # personal — progress
 
-Last updated: 2026-12-06 01:45 (Europe/Helsinki)
+Last updated: 2026-12-06 02:30 (Europe/Helsinki)
 
 ## Current goal
 Domain rebuild tickets (`docs/tickets/domain-rebuild/`). **01a** Stage 0.5 expand done on dev
 (2026-12-05). **01b** applied on dev (2026-12-05, Phesto's yes after three review rounds). Prod not touched: it needs
-its own read-only dry run, backup and yes (ADR 0014). Then 02 first tracer. One item per
+its own read-only dry run, backup and yes (ADR 0014). 02 first tracer done on domain/02-tracer (2026-12-06; unmerged, flag-off until January). One item per
 commit; family golden (fixture on dira_dev:4801) before each commit.
 
 ## In progress
-- Ticket 02 (first tracer) on branch `domain/02-tracer` (from personal; dev only; nothing merges to main before
+- Nothing running. Ticket 02 is done (see Done).
+  Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
+  logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
+  verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
+  needs a read-only prod mode added under ADR 0014.
+
+## Done (with commit hashes)
+- 2026-12-06: ticket 02 (first tracer) DONE on branch `domain/02-tracer`, unmerged and flag-off
+  (DIRA_UNDERSTAND_V2 default off) until January (Phesto). Model: gpt-4o-mini (Phesto, 2026-12-06). Branch (from personal; dev only; nothing merges to main before
   January). Plan and decisions in docs/tickets/domain-rebuild/issues/02-first-tracer-typed-statement.md. Done: the
   confirmation boundary (src/services/confirm/proposals.js, test/understand-confirm.test.js), the entity-attribute
   adapter (shape.js entityAttributeFacts, isConfirmedEntity), the answer path (src/services/operations/,
@@ -35,12 +43,12 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   guard); both precision 100%, wrong-person 0, questions 2/2, PASS. Cost per message $0.000124 vs $0.00167. Logs:
   logs/eval-understand-02-20261206-r3-4omini.log, -r3-41.log, logs/eval-understand-2026-12-05T23-4*.json. No
   further prompt tuning against these 15 cases (Phesto): ticket 09 is the judge.
-  Plans/logs (personal data, gitignored, 600): logs/01b-plan-dev-20261205-r3.json and -r4.json (applied),
-  logs/01b-apply-dev-20261205.log (apply + verify). Scripts: private/01b/ (dump.mjs, plan.mjs, apply.mjs,
-  verify.mjs; gitignored, 700/600). dump.mjs and apply.mjs refuse any database but the one named; the prod run
-  needs a read-only prod mode added under ADR 0014.
-
-## Done (with commit hashes)
+  Contamination: 2 old comments made synthetic (e000813); pre-commit scan (56f01ad): .githooks/pre-commit runs
+  api/scripts/contamination/scan.js --staged on every commit (any tool; npm install in api/ sets core.hooksPath);
+  words from api/scripts/golden plus confirmed people/places/projects read from dira_dev at run time (9 names were
+  only in the database); blocks on a hit or when it cannot run (proved: a probe with a dira_dev-only name was
+  refused; no dira_dev -> exit 2). A Claude Code guardrail refuses skip-hook flags, commit -n and other hooksPaths.
+  Same commit: 3 real items reworded in PROGRESS; 2 gitignored log files renamed (golden-seed-child-date-*).
 - 2026-12-05 22:0x-22:1x: 01b applied on PROD (Phesto's yes). Plan logs/01b-plan-prod-20261205-final.json,
   sha256 31caba2c34507e030b15873f38cc02af073c458d0d6f620a084b028ac280612a (checked before writing; the rendered plan
   matched the reported list line for line). Fresh backup first:
@@ -963,6 +971,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   (02:30 daily, 04:00 on the 1st). Steps in ops/backup/README.md.
 
 ## Latest scores
+2026-12-06 02:30, domain/02-tracer: npm test 181/181; fixture golden 29/29; contamination scan (all files) clean.
 2026-12-06 01:45, domain/02-tracer sentence contract, eval 3 runs each: gpt-4o-mini recall 93.3%, gpt-4.1 recall 93.3%; precision 100%, wrong-person 0 both; npm test 176/176; fixture golden 29/29.
 2026-12-06 01:05, domain/02-tracer eval cell (3 runs each): recall 42.2% -> 80.0% (floor 85%), precision 100%, wrong-person 0; npm test 176/176; fixture golden 29/29.
 2026-12-06 01:15, domain/02-tracer after the Home glue (flag off): npm test 174/174; web tsc clean; fixture golden 29/29 + gates; live readonly dira_dev 29/29, no rows changed.
@@ -1006,6 +1015,9 @@ For comparison, `fix/people-answers` today: fixture 10/13 (children
 missing after the introduction), the same without its last change.
 
 ## Decisions made and why
+- 2026-12-06 (Phesto): understand model stays gpt-4o-mini (same recall as gpt-4.1 at 1/13 the cost). Ticket 02
+  done; stays unmerged and flag-off until January. Pre-commit contamination scan for every tool and both machines,
+  with names read from dira_dev at run time.
 - 2026-12-06 (Phesto): 02 evidence is a sentence number, not a copied span (contract change, not a repair);
   rule (a) pronoun binding only; never-repair stays; no prompt tuning against the 15 eval cases (ticket 09 judges).
   Stronger-model check by config only.
@@ -1090,10 +1102,10 @@ Checked 2026-11-18 (read-only, earlier):
    path, deploy script.
 
 ## Open questions for Phesto
-- 02 model: keep gpt-4o-mini (same recall, 13x cheaper) or gpt-4.1? gpt-4.1 gives a known person by ref for
-  "my sister" without the name; the guard drops it (safe). Accept a ref the sentence identifies by a unique kin word?
-- Old code comments name a real family first name (src/routes/home.js:704, src/services/graph/peopleGrounding.js:282,
-  since 800d3e9); the scan list does not include it. Replace with a synthetic name?
+- 02 (for later): accept a person picked by ref when the sentence identifies them by a unique kin word ("my sister")?
+  gpt-4.1 does this; the guard drops it today (safe). Not changed: no tuning against the 15 eval cases.
+- The laptop: the hook needs `npm install` in api/ (or `git config core.hooksPath .githooks`) and a reachable
+  dira_dev in api/.env; without dira_dev every commit there is blocked (fail closed).
 - 01b open items (2026-12-05): (a) one event's amount (392,000) differs from its items' sum (320,000); (b) one
   land record is an open conflict, lifecycle unset, no conflict link until ticket 13; (c) payment plan: October 500 EUR not paid
   (Phesto), nothing changed; (d) the "still owed" money fact came from a reply that

@@ -4,7 +4,9 @@
 
 **Blocked by:** 01a
 
-**Status:** in progress on branch `domain/02-tracer` (dev only; nothing merges to main before January).
+**Status:** done (2026-12-06) on branch `domain/02-tracer`; dev only, unmerged and flag-off (`DIRA_UNDERSTAND_V2`)
+until January. Understand model gpt-4o-mini. Final eval (sentence-number evidence, 3 runs): recall 93.3%, precision
+100%, wrong-person 0, questions 2/2.
 
 ## Plan (agreed with Phesto, 2026-12-05)
 - Statement class: a person's birth date, birthplace, residence (`born_on`, `born_in`, `lives_in`), English and Swahili.
