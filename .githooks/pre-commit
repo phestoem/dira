@@ -1,0 +1,11 @@
+#!/bin/sh
+# Contamination scan (CLAUDE.md): blocks the commit when a staged file holds personal data (a name, place, identifier
+# or golden sentence from the owner's records), or when the scan cannot run (fails closed). Words come from
+# api/scripts/golden and, at run time, from confirmed people, places and projects in dira_dev; nothing is stored.
+# Turned on by `git config core.hooksPath .githooks` (npm install in api/ does it).
+root="$(git rev-parse --show-toplevel)" || exit 2
+if ! command -v node >/dev/null 2>&1; then
+  echo "contamination scan could not run (node not found); commit blocked" >&2
+  exit 2
+fi
+exec node "$root/api/scripts/contamination/scan.js" --staged

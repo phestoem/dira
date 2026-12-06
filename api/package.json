@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
+    "prepare": "git -C .. config core.hooksPath .githooks",
+    "scan": "node scripts/contamination/scan.js --all",
     "test": "node --test test/",
     "golden": "node scripts/golden/run.js",
     "eval:understand": "node scripts/eval/understand/run.js"

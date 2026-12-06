@@ -20,6 +20,16 @@
   (npm run golden, fixture mode) before each commit.
 - Commit or stash before any mutation test or
   git checkout restore; never mutate uncommitted files.
+- Contamination scan (Phesto, 2026-12-06): the git pre-commit hook
+  (.githooks/pre-commit) scans staged files and blocks the commit on
+  any personal name, place, identifier or golden sentence, and when
+  the scan cannot run. Words: api/scripts/golden plus, at run time,
+  confirmed people, places and projects in dira_dev (never stored).
+  Applies to every tool and both machines: `npm install` in api/
+  sets `core.hooksPath .githooks`; check with
+  `git config core.hooksPath`. Never skip it (--no-verify, commit -n,
+  another hooksPath). Full scan: `npm run scan` in api/. The owner's
+  first name may appear in Markdown only.
 - Before saying something is fixed, prove it with
   npm run golden (fixture mode) and a live readonly
   run against dira_dev.

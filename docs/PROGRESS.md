@@ -75,7 +75,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   sources, 2 entities (proposed), 2 suggested links, 8 proposed facts; every reference exists on prod. Flagged for
   Phesto: 4 events new since the dev copy (2026-12-04: `1992f6c3`, `6e79aac3`, `5ed32aba`, `6fd27d43`) and 1 project
   entity (`5c53825b`, from the 22 Nov one-off). Golden seed: a child's birth date corrected to the record (Phesto); fixture 29/29 + gates, live readonly 29/29, no
-  rows changed (logs/golden-seed-prisha-fixture-20261205-1735.log, logs/golden-seed-prisha-live-20261205-1755.log).
+  rows changed (logs/golden-seed-child-date-fixture-20261205-1735.log, logs/golden-seed-child-date-live-20261205-1755.log).
 - 2026-12-05 17:0x-17:2x: 01b round 4 on dira_dev (Phesto). 9 people/name notes restored as events (lifecycle
   unset; ticket 15 makes them source-only at cutover); person kinds set as his manual edits (one manual_edit source);
   backup /opt/qusaz/backups/dira_dev/dira_dev_pre_01b_round4_20261205_170752.dump; one transaction, 13 changes.
@@ -241,9 +241,9 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
   classifier says (isPlainFeeling in intentRouter). npm test 111/111;
   fixture 26/26 + gates; live readonly 26/26 three times, no rows changed;
   grateful-family 7/7 (logs/golden-feeling-*-20261122*.log).
-- 2026-11-22 08:57: Kisarawe one-off applied on prod (Phesto's yes):
-  backup dira_20261122_085738.dump first; project "Kisarawe house"
-  (place Kisarawe, Tanzania) created, 5 events linked (purchase, payment
+- 2026-11-22 08:57: house-project one-off applied on prod (Phesto's yes):
+  backup dira_20261122_085738.dump first; the house project (and its
+  place) created, 5 events linked (purchase, payment
   plan, cost estimation, renovation plans, the December trip); nothing
   else changed. Checked read-only after.
 - 2026-11-22: missing-links question by code (deployed 09:28). Records (events, visions) that name a project, place or
@@ -443,7 +443,7 @@ commit; family golden (fixture on dira_dev:4801) before each commit.
     18/18 + reset gate; live readonly 18/18, no rows changed
     (logs/golden-statement-*.log). Not deployed: shown to Phesto first.
 - 2026-11-19: possessive chains resolved left to right, any depth.
-  - Real use: "who are my parents' children?" listed the parents plus the
+  - Real use: a question about the parents' children listed the parents plus the
     user's own children (the compound path took "parents" and "children"
     as two questions). peopleGrounding.parseChain reads "my A's B's C",
     plural possessives (parents', sisters') and "how many C do my A have";
